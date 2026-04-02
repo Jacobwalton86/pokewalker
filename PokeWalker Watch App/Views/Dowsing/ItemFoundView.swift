@@ -4,41 +4,35 @@ import WatchKit
 struct ItemFoundView: View {
 
     let item: Item
-    let onDismiss: () -> Void
 
     var body: some View {
-        ZStack {
-            Color.walkerBackground.ignoresSafeArea()
+        VStack(spacing: 0) {
+            Spacer()
 
-            VStack(spacing: 10) {
-                Spacer()
+            Text("FOUND!")
+                .pixelFont(size: 12)
+                .foregroundColor(.walkerRare)
 
-                Text("FOUND!")
-                    .pixelFont(size: 12)
-                    .foregroundColor(.walkerRare)
+            Text(item.symbol)
+                .font(.system(size: 32))
+                .padding(.top, 6)
 
-                Text(item.symbol)
-                    .font(.system(size: 36))
+            Text(item.displayName.uppercased())
+                .pixelFont(size: 8)
+                .foregroundColor(.walkerText)
+                .padding(.top, 4)
 
-                Text(item.displayName.uppercased())
-                    .pixelFont(size: 8)
-                    .foregroundColor(.walkerText)
+            Spacer()
 
-                Spacer()
-
-                Button {
-                    onDismiss()
-                } label: {
-                    Text("TAKE IT!")
-                        .pixelFont(size: 7)
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 8)
-                        .background(Capsule().fill(Color.walkerRare))
-                }
-                .buttonStyle(.plain)
-                .padding(.bottom, 8)
-            }
+            Rectangle()
+                .fill(Color.lcdLine)
+                .frame(height: 1)
+            Text("○ TAKE IT")
+                .font(.custom("PressStart2P-Regular", size: 5))
+                .foregroundColor(.walkerAccent)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity)
+                .background(Color.lcdDateBg)
         }
         .onAppear {
             WKInterfaceDevice.current().play(.success)

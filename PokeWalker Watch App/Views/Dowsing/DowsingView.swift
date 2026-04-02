@@ -35,6 +35,7 @@ struct DowsingView: View {
 
     @EnvironmentObject var gsm: GameStateManager
     let onBack: () -> Void
+    @Binding var buttonEvent: GameButton?
 
     @State private var phase: DowsingPhase = .searching
     @State private var attemptsLeft: Int = 2
@@ -43,7 +44,7 @@ struct DowsingView: View {
 
     var body: some View {
         ZStack {
-            Color.lcdBg.ignoresSafeArea()
+            Color.lcdBg
 
             switch phase {
             case .searching:
@@ -53,10 +54,7 @@ struct DowsingView: View {
                 hintView(direction)
 
             case .found(let item):
-                ItemFoundView(item: item) {
-                    gsm.addItemToBag(item)
-                    onBack()
-                }
+                ItemFoundView(item: item)
 
             case .empty:
                 emptyView
@@ -66,6 +64,34 @@ struct DowsingView: View {
             }
         }
         .onAppear { startDowsing() }
+        .onChange(of: buttonEvent) { _, event in
+            guard let event else { return }
+            buttonEvent = nil
+            handleButtonEvent(event)
+        }
+    }
+
+    // MARK: - Button handling
+
+    private func handleButtonEvent(_ event: GameButton) {
+        switch phase {
+        case .hint:
+            switch event {
+            case .center:
+                if attemptsLeft > 0 { continueSearch() } else { onBack() }
+            case .left, .right:
+                onBack()
+            }
+        case .found(let item):
+            if event == .center {
+                gsm.addItemToBag(item)
+                onBack()
+            }
+        case .empty, .bagFull:
+            onBack()
+        case .searching:
+            break
+        }
     }
 
     // MARK: - Phase views
@@ -93,50 +119,54 @@ struct DowsingView: View {
     }
 
     private func hintView(_ direction: HintDirection) -> some View {
-        VStack(spacing: 10) {
-            Spacer()
+        VStack(spacing: 0) {
             Text("SIGNAL!")
                 .pixelFont(size: 9)
                 .foregroundColor(.walkerRare)
+                .padding(.top, 10)
+
+            Spacer()
+
             Text(direction.symbol)
-                .font(.system(size: 48))
+                .font(.system(size: 38))
                 .foregroundColor(.walkerAccent)
             Text("TO THE \(direction.label)")
                 .pixelFont(size: 6)
                 .foregroundColor(.lcdInk)
+                .padding(.top, 4)
+
             Spacer()
 
-            if attemptsLeft > 0 {
-                Button {
-                    continueSearch()
-                } label: {
-                    Text("SEARCH AGAIN")
-                        .pixelFont(size: 6)
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(Capsule().fill(Color.walkerAccent))
-                }
-                .buttonStyle(.plain)
-                .padding(.bottom, 8)
-            } else {
-                Text("NO ATTEMPTS LEFT")
-                    .pixelFont(size: 6)
+            // Button guide
+            Rectangle()
+                .fill(Color.lcdLine)
+                .frame(height: 1)
+
+            HStack(spacing: 0) {
+                Text("BACK")
                     .foregroundColor(.lcdDim)
-                    .padding(.bottom, 12)
-                Button { onBack() } label: {
+                    .frame(maxWidth: .infinity)
+                if attemptsLeft > 0 {
+                    Text("SEARCH")
+                        .foregroundColor(.walkerAccent)
+                        .frame(maxWidth: .infinity)
+                } else {
                     Text("BACK")
-                        .pixelFont(size: 6)
-                        .foregroundColor(.lcdInk)
+                        .foregroundColor(.lcdDim)
+                        .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain)
-                .padding(.bottom, 8)
+                Text("BACK")
+                    .foregroundColor(.lcdDim)
+                    .frame(maxWidth: .infinity)
             }
+            .font(.custom("PressStart2P-Regular", size: 5))
+            .padding(.vertical, 6)
+            .background(Color.lcdDateBg)
         }
     }
 
     private var emptyView: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 0) {
             Spacer()
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 28))
@@ -145,22 +175,23 @@ struct DowsingView: View {
                 .pixelFont(size: 8)
                 .foregroundColor(.lcdDim)
                 .multilineTextAlignment(.center)
+                .padding(.top, 6)
             Spacer()
-            Button { onBack() } label: {
-                Text("OK")
-                    .pixelFont(size: 8)
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 8)
-                    .background(Capsule().fill(Color.walkerAccent))
-            }
-            .buttonStyle(.plain)
-            .padding(.bottom, 8)
+
+            Rectangle()
+                .fill(Color.lcdLine)
+                .frame(height: 1)
+            Text("PRESS ANY BUTTON")
+                .font(.custom("PressStart2P-Regular", size: 5))
+                .foregroundColor(.lcdDim)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity)
+                .background(Color.lcdDateBg)
         }
     }
 
     private var bagFullView: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 0) {
             Spacer()
             Image(systemName: "bag.fill")
                 .font(.system(size: 28))
@@ -168,20 +199,22 @@ struct DowsingView: View {
             Text("BAG FULL!")
                 .pixelFont(size: 9)
                 .foregroundColor(.red)
+                .padding(.top, 6)
             Text("Max 3 items")
                 .pixelFont(size: 6)
                 .foregroundColor(.lcdDim)
+                .padding(.top, 4)
             Spacer()
-            Button { onBack() } label: {
-                Text("OK")
-                    .pixelFont(size: 8)
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 8)
-                    .background(Capsule().fill(Color.walkerAccent))
-            }
-            .buttonStyle(.plain)
-            .padding(.bottom, 8)
+
+            Rectangle()
+                .fill(Color.lcdLine)
+                .frame(height: 1)
+            Text("PRESS ANY BUTTON")
+                .font(.custom("PressStart2P-Regular", size: 5))
+                .foregroundColor(.lcdDim)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity)
+                .background(Color.lcdDateBg)
         }
     }
 

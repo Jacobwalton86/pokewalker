@@ -5,6 +5,7 @@ struct PokeRadarView: View {
 
     @EnvironmentObject var gsm: GameStateManager
     let onBack: () -> Void
+    @Binding var buttonEvent: GameButton?
 
     @State private var phase: BattlePhase = .idle
     @State private var wildHP: Int = 4
@@ -15,7 +16,7 @@ struct PokeRadarView: View {
 
     var body: some View {
         ZStack {
-            Color.lcdBg.ignoresSafeArea()
+            Color.lcdBg
 
             switch phase {
             case .idle:
@@ -26,9 +27,7 @@ struct PokeRadarView: View {
 
             case .playerTurn:
                 if let wild = wildPokemon {
-                    BattleHUDView(wildPokemon: wild, wildHP: wildHP) { action in
-                        handlePlayerAction(action)
-                    }
+                    BattleHUDView(wildPokemon: wild, wildHP: wildHP)
                 }
 
             case .wildTurn:
@@ -38,16 +37,38 @@ struct PokeRadarView: View {
                 catchAttemptView
 
             case .caught(let p):
-                BattleResultView(outcome: .caught(p)) { onBack() }
+                BattleResultView(outcome: .caught(p))
 
             case .fled:
-                BattleResultView(outcome: .fled) { onBack() }
+                BattleResultView(outcome: .fled)
 
             case .failed:
-                BattleResultView(outcome: .failed) { onBack() }
+                BattleResultView(outcome: .failed)
             }
         }
         .onAppear { startRadar() }
+        .onChange(of: buttonEvent) { _, event in
+            guard let event else { return }
+            buttonEvent = nil
+            handleButtonEvent(event)
+        }
+    }
+
+    // MARK: - Button handling
+
+    private func handleButtonEvent(_ event: GameButton) {
+        switch phase {
+        case .playerTurn:
+            switch event {
+            case .left:   handlePlayerAction(.attack)
+            case .center: handlePlayerAction(.catchPokemon)
+            case .right:  handlePlayerAction(.dodge)
+            }
+        case .caught, .fled, .failed:
+            onBack()
+        default:
+            break  // idle, encounterStarted, wildTurn, catchAttempt: buttons locked
+        }
     }
 
     // MARK: - Phase views

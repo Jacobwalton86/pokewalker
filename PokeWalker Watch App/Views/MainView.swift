@@ -12,6 +12,9 @@ enum WalkerScreen: Equatable {
     case parameters
 }
 
+// Physical button events forwarded to active game screens
+enum GameButton { case left, center, right }
+
 // ── Root view ─────────────────────────────────────────────────────────────────
 
 struct MainView: View {
@@ -19,6 +22,7 @@ struct MainView: View {
     @EnvironmentObject var gsm: GameStateManager
     @State private var screen: WalkerScreen = .walking
     @State private var lastMenuSelection: Int = 1
+    @State private var pendingButton: GameButton? = nil
 
     // Live clock for the bottom bar
     @State private var now = Date()
@@ -51,7 +55,7 @@ struct MainView: View {
                             .fill(Color.pokeBand)
 
                         lcdContent(lcdInnerH: lcdInnerH, screenW: geo.size.width)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .frame(width: geo.size.width - 12, height: lcdInnerH)
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                             .padding(3)
                     }
@@ -93,7 +97,9 @@ struct MainView: View {
                 screen = .menu(selection: 6)
             case .menu(let s):
                 screen = s > 1 ? .menu(selection: s - 1) : .walking
-            case .radar, .dowsing, .status, .bag, .parameters:
+            case .radar, .dowsing:
+                pendingButton = .left
+            case .status, .bag, .parameters:
                 screen = .menu(selection: lastMenuSelection)
             }
         }
@@ -106,7 +112,9 @@ struct MainView: View {
                 screen = .menu(selection: 3)
             case .menu(let s):
                 executeMenuSelection(s)
-            case .radar, .dowsing, .status, .bag, .parameters:
+            case .radar, .dowsing:
+                pendingButton = .center
+            case .status, .bag, .parameters:
                 screen = .walking
             }
         }
@@ -119,7 +127,9 @@ struct MainView: View {
                 screen = .menu(selection: 1)
             case .menu(let s):
                 screen = s < 6 ? .menu(selection: s + 1) : .walking
-            case .radar, .dowsing, .status, .bag, .parameters:
+            case .radar, .dowsing:
+                pendingButton = .right
+            case .status, .bag, .parameters:
                 break
             }
         }
@@ -155,11 +165,11 @@ struct MainView: View {
                 .transition(.opacity)
 
         case .radar:
-            PokeRadarView(onBack: { goTo(.walking) })
+            PokeRadarView(onBack: { goTo(.walking) }, buttonEvent: $pendingButton)
                 .transition(.opacity)
 
         case .dowsing:
-            DowsingView(onBack: { goTo(.walking) })
+            DowsingView(onBack: { goTo(.walking) }, buttonEvent: $pendingButton)
                 .transition(.opacity)
 
         case .status:
@@ -178,6 +188,7 @@ struct MainView: View {
 
     private func goTo(_ destination: WalkerScreen) {
         withAnimation(.easeInOut(duration: 0.12)) {
+            pendingButton = nil
             screen = destination
         }
     }

@@ -4,10 +4,10 @@ struct BattleHUDView: View {
 
     let wildPokemon: WalkerPokemon
     let wildHP: Int
-    let onAction: (PlayerAction) -> Void
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 0) {
+
             // Wild Pokémon header
             HStack {
                 Text("WILD")
@@ -18,40 +18,40 @@ struct BattleHUDView: View {
                     .foregroundColor(.walkerText)
                 Spacer()
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 8)
+            .padding(.top, 6)
 
             // Wild sprite
             PixelSpriteView(imageName: wildPokemon.species.spriteName)
-                .padding(.top, 2)
+                .padding(.top, 4)
 
-            // HP bar
+            // HP pips
             HPBarView(current: wildHP)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 18)
+                .padding(.top, 6)
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 0)
 
-            // Action buttons
-            HStack(spacing: 8) {
-                actionButton("ATK",   action: .attack,        color: .red)
-                actionButton("EVADE", action: .dodge,         color: .walkerAccent)
-                actionButton("BALL",  action: .catchPokemon,  color: .walkerRare)
+            // Button guide — matches the three physical buttons: ◀ ATK | ○ BALL | ▶ DODGE
+            Rectangle()
+                .fill(Color.lcdLine)
+                .frame(height: 1)
+
+            HStack(spacing: 0) {
+                Text("ATK")
+                    .foregroundColor(.red)
+                    .frame(maxWidth: .infinity)
+                Text("BALL")
+                    .foregroundColor(.walkerRare)
+                    .frame(maxWidth: .infinity)
+                Text("DODGE")
+                    .foregroundColor(.lcdDim)
+                    .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 6)
+            .font(.custom("PressStart2P-Regular", size: 5))
+            .padding(.vertical, 6)
+            .background(Color.lcdDateBg)
         }
-    }
-
-    private func actionButton(_ label: String, action: PlayerAction, color: Color) -> some View {
-        Button {
-            onAction(action)
-        } label: {
-            Text(label)
-                .pixelFont(size: 6)
-                .foregroundColor(.black)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(color))
-        }
-        .buttonStyle(.plain)
+        .background(Color.lcdBg)
     }
 }
