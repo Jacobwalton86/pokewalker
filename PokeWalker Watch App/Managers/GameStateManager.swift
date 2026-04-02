@@ -101,6 +101,10 @@ final class GameStateManager: ObservableObject {
         state.hasChosenStarter = true
     }
 
+    func resetForNewStarter() {
+        state.hasChosenStarter = false
+    }
+
     func increaseHappiness(by amount: Int = 1) {
         state.activePokemon.happiness = min(255, state.activePokemon.happiness + amount)
     }

@@ -4,11 +4,12 @@ import SwiftUI
 
 enum WalkerScreen: Equatable {
     case walking
-    case menu(selection: Int)   // 1 = Radar … 6 = Settings
+    case menu(selection: Int)   // 1 = Radar … 6 = Parameters
     case radar
     case dowsing
     case status
     case bag
+    case parameters
 }
 
 // ── Root view ─────────────────────────────────────────────────────────────────
@@ -92,7 +93,7 @@ struct MainView: View {
                 screen = .menu(selection: 6)
             case .menu(let s):
                 screen = s > 1 ? .menu(selection: s - 1) : .walking
-            case .radar, .dowsing, .status, .bag:
+            case .radar, .dowsing, .status, .bag, .parameters:
                 screen = .menu(selection: lastMenuSelection)
             }
         }
@@ -105,7 +106,7 @@ struct MainView: View {
                 screen = .menu(selection: 3)
             case .menu(let s):
                 executeMenuSelection(s)
-            case .radar, .dowsing, .status, .bag:
+            case .radar, .dowsing, .status, .bag, .parameters:
                 screen = .walking
             }
         }
@@ -118,7 +119,7 @@ struct MainView: View {
                 screen = .menu(selection: 1)
             case .menu(let s):
                 screen = s < 6 ? .menu(selection: s + 1) : .walking
-            case .radar, .dowsing, .status, .bag:
+            case .radar, .dowsing, .status, .bag, .parameters:
                 break
             }
         }
@@ -131,6 +132,7 @@ struct MainView: View {
         case 2: destination = .dowsing
         case 4: destination = .status
         case 5: destination = .bag
+        case 6: destination = .parameters
         default: destination = nil
         }
         if let dest = destination {
@@ -166,6 +168,10 @@ struct MainView: View {
 
         case .bag:
             BagView(onBack: { goTo(.walking) })
+                .transition(.opacity)
+
+        case .parameters:
+            ParametersView(onBack: { goTo(.walking) })
                 .transition(.opacity)
         }
     }
