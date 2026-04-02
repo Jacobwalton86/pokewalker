@@ -18,7 +18,7 @@ struct ContentView: View {
         .onReceive(pedometer.$sessionSteps) { steps in
             gsm.applyPedometerUpdate(steps: steps)
         }
-        .onChange(of: scenePhase) { phase in
+        .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
                 gsm.checkAndResetSessionIfNeeded()
