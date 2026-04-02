@@ -1,0 +1,337 @@
+import SwiftUI
+
+// ── Navigation state ──────────────────────────────────────────────────────────
+
+enum WalkerScreen: Equatable {
+    case walking
+    case menu(selection: Int)   // 1 = Radar … 6 = Settings
+    case radar
+    case dowsing
+    case status
+    case bag
+}
+
+// ── Root view ─────────────────────────────────────────────────────────────────
+
+struct MainView: View {
+
+    @EnvironmentObject var gsm: GameStateManager
+    @State private var screen: WalkerScreen = .walking
+    @State private var lastMenuSelection: Int = 1
+
+    // Live clock for the bottom bar
+    @State private var now = Date()
+    private let clockTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        GeometryReader { geo in
+            // Pre-compute the LCD inner area height once so every child uses the same value.
+            let lcdBezelH  = geo.size.height * 0.50        // total bezel zone
+            let lcdInnerH  = lcdBezelH - 6                 // subtract 3 px bezel each side
+            let redH       = geo.size.height * 0.24
+            let buttonsH   = geo.size.height * 0.26
+
+            ZStack(alignment: .top) {
+
+                // ── LAYER 0: Static shell ────────────────────────────────────
+                VStack(spacing: 0) {
+                    Color.pokeRed.frame(height: redH)
+                    Color.pokeBand.frame(height: lcdBezelH)
+                    Color.pokeWhite
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+
+                // ── LAYER 1: LCD content (only this changes) ─────────────────
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: redH)
+
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 9)
+                            .fill(Color.pokeBand)
+
+                        lcdContent(lcdInnerH: lcdInnerH, screenW: geo.size.width)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .padding(3)
+                    }
+                    .frame(width: geo.size.width - 6, height: lcdBezelH)
+
+                    Spacer()
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+
+                // ── LAYER 2: Buttons (always on top) ─────────────────────────
+                VStack(spacing: 0) {
+                    Spacer()
+                    HStack(spacing: 0) {
+                        Spacer()
+                        PokéButton(symbol: "◀", size: 36) { leftButtonTapped() }
+                        Spacer()
+                        PokéButton(symbol: nil,  size: 40) { centerButtonTapped() }
+                        Spacer()
+                        PokéButton(symbol: "▶", size: 36) { rightButtonTapped() }
+                        Spacer()
+                    }
+                    .frame(width: geo.size.width, height: buttonsH)
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .ignoresSafeArea()
+        .persistentSystemOverlays(.hidden)
+        .onReceive(clockTimer) { date in now = date }
+    }
+
+    // MARK: - Button actions
+
+    private func leftButtonTapped() {
+        withAnimation(.easeInOut(duration: 0.12)) {
+            switch screen {
+            case .walking:
+                screen = .menu(selection: 6)
+            case .menu(let s):
+                screen = s > 1 ? .menu(selection: s - 1) : .walking
+            case .radar, .dowsing, .status, .bag:
+                screen = .menu(selection: lastMenuSelection)
+            }
+        }
+    }
+
+    private func centerButtonTapped() {
+        withAnimation(.easeInOut(duration: 0.12)) {
+            switch screen {
+            case .walking:
+                screen = .menu(selection: 3)
+            case .menu(let s):
+                executeMenuSelection(s)
+            case .radar, .dowsing, .status, .bag:
+                screen = .walking
+            }
+        }
+    }
+
+    private func rightButtonTapped() {
+        withAnimation(.easeInOut(duration: 0.12)) {
+            switch screen {
+            case .walking:
+                screen = .menu(selection: 1)
+            case .menu(let s):
+                screen = s < 6 ? .menu(selection: s + 1) : .walking
+            case .radar, .dowsing, .status, .bag:
+                break
+            }
+        }
+    }
+
+    private func executeMenuSelection(_ selection: Int) {
+        let destination: WalkerScreen?
+        switch selection {
+        case 1: destination = .radar
+        case 2: destination = .dowsing
+        case 4: destination = .status
+        case 5: destination = .bag
+        default: destination = nil
+        }
+        if let dest = destination {
+            lastMenuSelection = selection
+            screen = dest
+        }
+    }
+
+    // MARK: - LCD content switcher
+
+    @ViewBuilder
+    private func lcdContent(lcdInnerH: CGFloat, screenW: CGFloat) -> some View {
+        switch screen {
+        case .walking:
+            walkingView(lcdInnerH: lcdInnerH, screenW: screenW)
+                .transition(.opacity)
+
+        case .menu(let sel):
+            WalkerMenuView(selection: sel)
+                .transition(.opacity)
+
+        case .radar:
+            PokeRadarView(onBack: { goTo(.walking) })
+                .transition(.opacity)
+
+        case .dowsing:
+            DowsingView(onBack: { goTo(.walking) })
+                .transition(.opacity)
+
+        case .status:
+            StatusView(onBack: { goTo(.walking) })
+                .transition(.opacity)
+
+        case .bag:
+            BagView(onBack: { goTo(.walking) })
+                .transition(.opacity)
+        }
+    }
+
+    private func goTo(_ destination: WalkerScreen) {
+        withAnimation(.easeInOut(duration: 0.12)) {
+            screen = destination
+        }
+    }
+
+    // MARK: - Date/time helpers
+
+    private var dateString: String {
+        let f = DateFormatter()
+        f.dateFormat = "MMM d"
+        return f.string(from: now).uppercased()
+    }
+
+    // MARK: - Walking screen
+
+    private func walkingView(lcdInnerH: CGFloat, screenW: CGFloat) -> some View {
+        let bottomBarH: CGFloat = 26
+        let dividerH:   CGFloat = 1.5
+        let spriteZoneH = lcdInnerH - bottomBarH - dividerH
+
+        // Size sprite to fit within the zone preserving the 64×48 aspect ratio
+        let maxSpriteW = screenW * 0.60
+        let maxSpriteH = spriteZoneH * 0.92
+        let spriteW = min(maxSpriteW, maxSpriteH * (64.0 / 48.0))
+        let spriteH = spriteW * (48.0 / 64.0)
+
+        return VStack(spacing: 0) {
+
+            // Sprite + environment zone
+            ZStack(alignment: .bottom) {
+                Color.lcdBg
+
+                // Ground strip
+                Color.lcdLine.opacity(0.45)
+                    .frame(height: 5)
+
+                // Pixel-art tree cluster
+                HStack(alignment: .bottom, spacing: 3) {
+                    PixelTree(width: 11, height: 20)
+                    PixelTree(width:  8, height: 13)
+                    PixelTree(width: 10, height: 17)
+                    Spacer()
+                }
+                .padding(.leading, 5)
+                .padding(.bottom, 5)
+
+                // Pokémon walking animation
+                HStack {
+                    Spacer()
+                    AnimatedSpriteView(
+                        species: gsm.activePokemon.species,
+                        width:  spriteW,
+                        height: spriteH
+                    )
+                    .padding(.bottom, 5)
+                    .padding(.trailing, 2)
+                }
+
+                // Happy speech bubble
+                if gsm.activePokemon.happiness > 100 {
+                    VStack {
+                        HStack {
+                            HappySpeechBubble()
+                                .padding(.top, 4)
+                                .padding(.leading, 5)
+                            Spacer()
+                        }
+                        Spacer()
+                    }
+                }
+            }
+            .frame(height: spriteZoneH)
+
+            // LCD divider
+            Rectangle()
+                .fill(Color.lcdInk)
+                .frame(height: dividerH)
+
+            // Date (left) + Step count (right)
+            HStack(spacing: 4) {
+                Text(dateString)
+                    .pixelFont(size: 9)
+                    .foregroundColor(.lcdInk)
+                Spacer()
+                Text(String(format: "%04d", min(gsm.sessionSteps, 9999)))
+                    .pixelFont(size: 11)
+                    .foregroundColor(.lcdInk)
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 10)
+            .frame(height: bottomBarH)
+            .background(Color.lcdDateBg)
+        }
+    }
+}
+
+// MARK: - Sub-components
+
+private struct PixelTree: View {
+    let width: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Color.lcdInk)
+                .frame(width: width, height: height * 0.70)
+            Rectangle()
+                .fill(Color.lcdInk)
+                .frame(width: max(3, width * 0.33), height: height * 0.30)
+        }
+    }
+}
+
+private struct HappySpeechBubble: View {
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 3)
+                .fill(Color.white.opacity(0.90))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 3)
+                        .strokeBorder(Color.lcdInk, lineWidth: 1.5)
+                )
+                .frame(width: 22, height: 16)
+            Text("♪")
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(.lcdInk)
+        }
+    }
+}
+
+struct PokéButton: View {
+    let symbol: String?
+    var size: CGFloat = 36
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle()
+                    .fill(Color.black.opacity(0.18))
+                    .frame(width: size + 4, height: size + 4)
+                Circle()
+                    .fill(
+                        LinearGradient(
+                            colors: [Color.white, Color(white: 0.82)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: size, height: size)
+                Circle()
+                    .strokeBorder(Color.gray.opacity(0.35), lineWidth: 1)
+                    .frame(width: size, height: size)
+                if let sym = symbol {
+                    Text(sym)
+                        .font(.system(size: size * 0.28, weight: .semibold))
+                        .foregroundColor(Color.lcdInk.opacity(0.55))
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+}
