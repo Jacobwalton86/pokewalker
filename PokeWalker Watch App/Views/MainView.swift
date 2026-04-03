@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 
 // ── Navigation state ──────────────────────────────────────────────────────────
 
@@ -92,6 +93,7 @@ struct MainView: View {
     // MARK: - Button actions
 
     private func leftButtonTapped() {
+        WKInterfaceDevice.current().play(.click)
         withAnimation(.easeInOut(duration: 0.12)) {
             switch screen {
             case .walking:
@@ -107,6 +109,7 @@ struct MainView: View {
     }
 
     private func centerButtonTapped() {
+        WKInterfaceDevice.current().play(.click)
         withAnimation(.easeInOut(duration: 0.12)) {
             switch screen {
             case .walking:
@@ -124,6 +127,7 @@ struct MainView: View {
     }
 
     private func rightButtonTapped() {
+        WKInterfaceDevice.current().play(.click)
         withAnimation(.easeInOut(duration: 0.12)) {
             switch screen {
             case .walking:
