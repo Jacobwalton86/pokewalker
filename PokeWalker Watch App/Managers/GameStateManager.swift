@@ -77,6 +77,12 @@ final class GameStateManager: ObservableObject {
         WKInterfaceDevice.current().play(.success)
     }
 
+    func replaceTeamMember(at index: Int, with pokemon: WalkerPokemon) {
+        guard index < state.capturedThisSession.count else { return }
+        state.capturedThisSession[index] = pokemon
+        WKInterfaceDevice.current().play(.success)
+    }
+
     func recordDowsingUse() {
         state.sessionDowsingUses += 1
         spendWatts(3)

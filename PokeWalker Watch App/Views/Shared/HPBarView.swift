@@ -5,13 +5,15 @@ struct HPBarView: View {
 
     let current: Int    // 0–4
     let max: Int = 4
+    var segmentWidth: CGFloat = 16
+    var segmentHeight: CGFloat = 10
 
     var body: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: segmentWidth <= 11 ? 2 : 3) {
             ForEach(0..<max, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 2)
                     .fill(index < current ? segmentColor(index) : Color.walkerBorder.opacity(0.4))
-                    .frame(width: 16, height: 10)
+                    .frame(width: segmentWidth, height: segmentHeight)
                     .overlay(
                         RoundedRectangle(cornerRadius: 2)
                             .strokeBorder(Color.walkerBorder, lineWidth: 0.5)

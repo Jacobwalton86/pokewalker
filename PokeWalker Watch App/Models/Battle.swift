@@ -23,6 +23,7 @@ enum BattlePhase: Equatable {
     case fled
     case caught(WalkerPokemon)
     case failed
+    case teamFull(WalkerPokemon, Int)               // caught pokemon + current replacement index (0…2)
 
     static func == (lhs: BattlePhase, rhs: BattlePhase) -> Bool {
         switch (lhs, rhs) {
@@ -40,13 +41,14 @@ enum BattlePhase: Equatable {
 struct BattleEngine {
 
     /// Catch probability for a given HP bar count and rarity.
+    /// Wild at HP 0 automatically flees, so catch is only attempted at HP 1–4.
     static func catchProbability(wildHP: Int, rarity: Rarity) -> Double {
         let base: Double
         switch wildHP {
-        case 1:    base = 0.85
-        case 2:    base = 0.50
-        case 3:    base = 0.20
-        default:   base = 0.05   // 4 or above
+        case 1:     base = 0.90
+        case 2:     base = 0.65
+        case 3:     base = 0.40
+        default:    base = 0.20   // 4 or above
         }
         let modifier: Double
         switch rarity {
@@ -67,30 +69,59 @@ struct BattleEngine {
         }
     }
 
-    /// Resolve a player action.
-    /// - Returns: updated wild HP, the wild's response action, and whether the player's
-    ///   attack was negated (wild dodged).
+    /// Resolve a player action against the wild Pokémon's simultaneous response.
+    ///
+    /// Official Pokéwalker battle table:
+    /// - Attack vs Attack:  both take 1 dmg (player crit possible → wild takes 2)
+    /// - Attack vs Evade:   wild dodges + counterattacks → player takes 1, wild takes 0
+    /// - Attack vs Run:     wild flees but deals 1 dmg to player; player's hit lands (1 or 2 crit)
+    /// - Evade  vs Attack:  player counterattacks for 1 dmg, takes none
+    /// - Evade  vs Evade:   stare down — nothing happens
+    /// - Evade  vs Run:     wild just runs, no damage
+    ///
+    /// - Returns: updated wild HP, wild's response, optional catch result,
+    ///   whether the player scored a critical hit, and whether the player takes damage this turn.
     static func resolvePlayerAction(
         _ action: PlayerAction,
         wildHP: Int,
         rarity: Rarity
-    ) -> (newWildHP: Int, wildResponse: WildAction, catchResult: CatchResult?) {
+    ) -> (newWildHP: Int, wildResponse: WildAction, catchResult: CatchResult?, criticalHit: Bool, playerTakesDamage: Bool) {
         let wildResponse = rollWildAction()
 
         switch action {
         case .attack:
-            // Wild dodge negates the attack
-            let hpReduction = (wildResponse == .dodge) ? 0 : 1
-            return (max(0, wildHP - hpReduction), wildResponse, nil)
+            let isCrit = Double.random(in: 0..<1) < 0.15
+            switch wildResponse {
+            case .attack:
+                // Both attack simultaneously — player deals 1 (or 2 crit), wild deals 1 to player
+                let damage = isCrit ? 2 : 1
+                return (max(0, wildHP - damage), .attack, nil, isCrit, true)
+            case .dodge:
+                // Wild evades player's attack and counterattacks — player takes 1, wild takes 0
+                return (wildHP, .dodge, nil, false, true)
+            case .run:
+                // Wild tries to run but is blocked by the player's attack.
+                // Wild takes a fixed 2 damage; player still takes 1 hit. Wild does NOT flee.
+                return (max(0, wildHP - 2), .run, nil, false, true)
+            }
 
         case .dodge:
-            // Player dodges; wild attacks but effect is negated this turn
-            return (wildHP, wildResponse, nil)
+            switch wildResponse {
+            case .attack:
+                // Player evades wild attack and counterattacks — player takes 0, wild takes 1
+                return (max(0, wildHP - 1), .attack, nil, false, false)
+            case .dodge:
+                // Both evade — "stare down", nothing happens
+                return (wildHP, .dodge, nil, false, false)
+            case .run:
+                // Wild runs away — no damage to either
+                return (wildHP, .run, nil, false, false)
+            }
 
         case .catchPokemon:
             let probability = catchProbability(wildHP: wildHP, rarity: rarity)
             let caught = Double.random(in: 0..<1) < probability
-            return (wildHP, wildResponse, caught ? .success : .failure)
+            return (wildHP, wildResponse, caught ? .success : .failure, false, false)
         }
     }
 

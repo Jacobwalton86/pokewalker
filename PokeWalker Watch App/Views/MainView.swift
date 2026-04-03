@@ -9,6 +9,7 @@ enum WalkerScreen: Equatable {
     case dowsing
     case status
     case bag
+    case team
     case parameters
 }
 
@@ -97,7 +98,7 @@ struct MainView: View {
                 screen = .menu(selection: 6)
             case .menu(let s):
                 screen = s > 1 ? .menu(selection: s - 1) : .walking
-            case .radar, .dowsing:
+            case .radar, .dowsing, .team:
                 pendingButton = .left
             case .status, .bag, .parameters:
                 screen = .menu(selection: lastMenuSelection)
@@ -114,6 +115,8 @@ struct MainView: View {
                 executeMenuSelection(s)
             case .radar, .dowsing:
                 pendingButton = .center
+            case .team:
+                screen = .walking
             case .status, .bag, .parameters:
                 screen = .walking
             }
@@ -127,7 +130,7 @@ struct MainView: View {
                 screen = .menu(selection: 1)
             case .menu(let s):
                 screen = s < 6 ? .menu(selection: s + 1) : .walking
-            case .radar, .dowsing:
+            case .radar, .dowsing, .team:
                 pendingButton = .right
             case .status, .bag, .parameters:
                 break
@@ -141,7 +144,7 @@ struct MainView: View {
         case 1: destination = .radar
         case 2: destination = .dowsing
         case 4: destination = .status
-        case 5: destination = .bag
+        case 5: destination = .team
         case 6: destination = .parameters
         default: destination = nil
         }
@@ -178,6 +181,10 @@ struct MainView: View {
 
         case .bag:
             BagView(onBack: { goTo(.walking) })
+                .transition(.opacity)
+
+        case .team:
+            TeamView(onBack: { goTo(.menu(selection: lastMenuSelection)) }, buttonEvent: $pendingButton)
                 .transition(.opacity)
 
         case .parameters:

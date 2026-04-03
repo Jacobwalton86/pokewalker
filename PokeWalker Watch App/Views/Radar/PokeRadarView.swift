@@ -9,10 +9,15 @@ struct PokeRadarView: View {
 
     @State private var phase: BattlePhase = .idle
     @State private var wildHP: Int = 4
+    @State private var playerHP: Int = 4
     @State private var wildPokemon: WalkerPokemon? = nil
-    @State private var wildActionMessage: String = ""
     @State private var pulsing: Bool = false
     @State private var bouncing: Bool = false
+
+    // Animation state forwarded to BattleHUDView
+    @State private var lastPlayerAction: PlayerAction? = nil
+    @State private var lastWildAction: WildAction? = nil
+    @State private var animationID: Int = 0
 
     var body: some View {
         ZStack {
@@ -25,13 +30,18 @@ struct PokeRadarView: View {
             case .encounterStarted(let wild):
                 encounterFoundView(wild)
 
-            case .playerTurn:
+            case .playerTurn, .wildTurn:
                 if let wild = wildPokemon {
-                    BattleHUDView(wildPokemon: wild, wildHP: wildHP)
+                    BattleHUDView(
+                        wildPokemon: wild,
+                        wildHP: wildHP,
+                        playerHP: playerHP,
+                        playerPokemon: gsm.activePokemon,
+                        lastPlayerAction: lastPlayerAction,
+                        lastWildAction: lastWildAction,
+                        animationID: animationID
+                    )
                 }
-
-            case .wildTurn:
-                wildActionView
 
             case .catchAttempt:
                 catchAttemptView
@@ -44,6 +54,9 @@ struct PokeRadarView: View {
 
             case .failed:
                 BattleResultView(outcome: .failed)
+
+            case .teamFull(let caught, let idx):
+                teamFullView(caught: caught, replaceIndex: idx)
             }
         }
         .onAppear { startRadar() }
@@ -64,8 +77,25 @@ struct PokeRadarView: View {
             case .center: handlePlayerAction(.catchPokemon)
             case .right:  handlePlayerAction(.dodge)
             }
+
         case .caught, .fled, .failed:
             onBack()
+
+        case .teamFull(let caught, let idx):
+            let count = gsm.state.capturedThisSession.count
+            switch event {
+            case .left:
+                // TOSS — discard the new catch, go back
+                onBack()
+            case .right:
+                // Cycle to next team member to replace
+                phase = .teamFull(caught, (idx + 1) % count)
+            case .center:
+                // Confirm swap
+                gsm.replaceTeamMember(at: idx, with: caught)
+                phase = .caught(caught)
+            }
+
         default:
             break  // idle, encounterStarted, wildTurn, catchAttempt: buttons locked
         }
@@ -109,18 +139,6 @@ struct PokeRadarView: View {
         }
     }
 
-    private var wildActionView: some View {
-        VStack(spacing: 8) {
-            Spacer()
-            Text(wildActionMessage)
-                .pixelFont(size: 8)
-                .foregroundColor(.lcdInk)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 16)
-            Spacer()
-        }
-    }
-
     private var catchAttemptView: some View {
         VStack(spacing: 8) {
             Spacer()
@@ -137,6 +155,63 @@ struct PokeRadarView: View {
                 .pixelFont(size: 10)
                 .foregroundColor(.lcdDim)
             Spacer()
+        }
+    }
+
+    /// Two-column swap screen: [caught] → [team member to replace]
+    private func teamFullView(caught: WalkerPokemon, replaceIndex idx: Int) -> some View {
+        let member = gsm.state.capturedThisSession[idx]
+        return VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 0) {
+                // Caught pokemon (left)
+                VStack(spacing: 3) {
+                    PixelSpriteView(imageName: caught.species.spriteName)
+                    Text(caught.species.displayName.uppercased())
+                        .pixelFont(size: 5)
+                        .foregroundColor(.walkerRare)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity)
+
+                // Arrow
+                Text("→")
+                    .pixelFont(size: 9)
+                    .foregroundColor(.lcdInk)
+                    .frame(width: 18)
+
+                // Team member to replace (right)
+                VStack(spacing: 3) {
+                    PixelSpriteView(imageName: member.species.spriteName)
+                    Text(member.species.displayName.uppercased())
+                        .pixelFont(size: 5)
+                        .foregroundColor(.lcdDim)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxHeight: .infinity)
+
+            Rectangle()
+                .fill(Color.lcdLine)
+                .frame(height: 1)
+
+            HStack(spacing: 0) {
+                Text("TOSS")
+                    .foregroundColor(.red)
+                    .frame(maxWidth: .infinity)
+                Text("OK")
+                    .foregroundColor(.walkerAccent)
+                    .frame(maxWidth: .infinity)
+                Text("NEXT")
+                    .foregroundColor(.lcdDim)
+                    .frame(maxWidth: .infinity)
+            }
+            .font(.custom("PressStart2P-Regular", size: 5))
+            .padding(.vertical, 6)
+            .background(Color.lcdDateBg)
         }
     }
 
@@ -173,46 +248,61 @@ struct PokeRadarView: View {
             Task {
                 try? await Task.sleep(for: .seconds(1.2))
                 if result.catchResult == .success {
-                    gsm.recordCatch(wild)
-                    phase = .caught(wild)
+                    if gsm.state.capturedThisSession.count >= 3 {
+                        // Team full — let player choose to swap or toss
+                        phase = .teamFull(wild, 0)
+                    } else {
+                        gsm.recordCatch(wild)
+                        phase = .caught(wild)
+                    }
                 } else {
+                    // Per Pokéwalker rules: failed catch → wild automatically flees + 10W lost
                     WKInterfaceDevice.current().play(.failure)
                     gsm.spendWatts(10)
-                    phase = .failed
+                    phase = .fled
                 }
             }
             return
         }
 
+        // Apply HP changes immediately so both are visible during the 1-second pause
         wildHP = result.newWildHP
-        let wildAction = result.wildResponse
-        wildActionMessage = messageFor(wildAction: wildAction)
-        phase = .wildTurn(wildAction: wildAction, wildHP: wildHP)
+        if result.playerTakesDamage {
+            playerHP = max(0, playerHP - 1)
+        }
+
+        // Trigger sequential sprite animations before switching to wildTurn
+        lastPlayerAction = action
+        lastWildAction = result.wildResponse
+        animationID += 1
+
+        phase = .wildTurn(wildAction: result.wildResponse, wildHP: wildHP)
 
         Task {
             try? await Task.sleep(for: .seconds(1.0))
-            switch wildAction {
-            case .run:
+
+            // Wild knocked out (HP 0) → automatically flees
+            if wildHP <= 0 {
                 WKInterfaceDevice.current().play(.directionDown)
                 phase = .fled
-            case .attack:
-                gsm.spendWatts(2)
-                if gsm.sessionWatts <= 0 {
-                    phase = .failed
-                } else {
-                    phase = .playerTurn(wildHP: wildHP)
-                }
-            case .dodge:
-                phase = .playerTurn(wildHP: wildHP)
+                return
             }
-        }
-    }
 
-    private func messageFor(wildAction: WildAction) -> String {
-        switch wildAction {
-        case .attack: return "It attacked!\n–2W"
-        case .dodge:  return "It dodged!"
-        case .run:    return "It fled!"
+            // Wild ran away — only succeeds when the player was NOT attacking.
+            if result.wildResponse == .run && action == .dodge {
+                WKInterfaceDevice.current().play(.directionDown)
+                phase = .fled
+                return
+            }
+
+            // Player knocked out
+            if playerHP <= 0 {
+                gsm.spendWatts(10)
+                phase = .failed
+                return
+            }
+
+            phase = .playerTurn(wildHP: wildHP)
         }
     }
 }
