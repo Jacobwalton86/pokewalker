@@ -2,7 +2,7 @@ name: PokeWalker
 options:
   bundleIdPrefix: com.pokewalker
   deploymentTarget:
-    watchOS: "9.0"
+    watchOS: "26.0"
   xcodeVersion: "15"
 
 settings:
@@ -14,7 +14,7 @@ targets:
   "PokeWalker Watch App":
     type: application
     platform: watchOS
-    deploymentTarget: "9.0"
+    deploymentTarget: "26.0"
     sources:
       - path: "PokeWalker Watch App"
         excludes:
@@ -32,6 +32,8 @@ targets:
         NSHealthUpdateUsageDescription: "PokeWalker may write workout data."
         UIRequiredDeviceCapabilities:
           - watch
+        UIAppFonts:
+          - "PressStart2P-Regular.ttf"
     entitlements:
       path: "PokeWalker Watch App/PokeWalker.entitlements"
     settings:

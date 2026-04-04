@@ -28,13 +28,13 @@ struct WalkerPokemon: Codable, Identifiable, Equatable {
         return Double(earned) / Double(needed)
     }
 
-    /// Apply accumulated step EXP; returns true if levelled up (max +1 level/session)
+    /// Apply EXP; returns true if levelled up. Overflow XP carries into the new level.
     @discardableResult
     mutating func applyExp(_ amount: Int) -> Bool {
-        let targetExp = min(exp + amount, expForNextLevel)
-        exp = targetExp
+        exp += amount
         if exp >= expForNextLevel && level < 100 {
             level += 1
+            // exp retains overflow naturally; expForCurrentLevel now equals old expForNextLevel
             return true
         }
         return false
