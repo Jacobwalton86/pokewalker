@@ -283,7 +283,7 @@ struct MainView: View {
                     .pixelFont(size: 9)
                     .foregroundColor(.lcdInk)
                 Spacer()
-                Text(String(format: "%04d", min(gsm.sessionSteps, 9999)))
+                Text("\(gsm.sessionSteps)")
                     .pixelFont(size: 11)
                     .foregroundColor(.lcdInk)
                     .monospacedDigit()
