@@ -12,6 +12,25 @@ enum WalkerScreen: Equatable {
     case bag
     case team
     case parameters
+    case evolutionCutscene(from: PokemonSpecies, to: PokemonSpecies)
+    case eeveeChoice(options: [PokemonSpecies], stone: Item)
+
+    static func == (lhs: WalkerScreen, rhs: WalkerScreen) -> Bool {
+        switch (lhs, rhs) {
+        case (.walking, .walking): return true
+        case (.menu(let a), .menu(let b)): return a == b
+        case (.radar, .radar): return true
+        case (.dowsing, .dowsing): return true
+        case (.status, .status): return true
+        case (.bag, .bag): return true
+        case (.team, .team): return true
+        case (.parameters, .parameters): return true
+        case (.evolutionCutscene(let a, let b), .evolutionCutscene(let c, let d)):
+            return a == c && b == d
+        case (.eeveeChoice, .eeveeChoice): return true
+        default: return false
+        }
+    }
 }
 
 // Physical button events forwarded to active game screens
@@ -25,6 +44,7 @@ struct MainView: View {
     @State private var screen: WalkerScreen = .walking
     @State private var lastMenuSelection: Int = 1
     @State private var pendingButton: GameButton? = nil
+    @State private var screenBeforeEvolution: WalkerScreen = .walking
 
     // Live clock for the bottom bar
     @State private var now = Date()
@@ -88,6 +108,13 @@ struct MainView: View {
         .ignoresSafeArea()
         .persistentSystemOverlays(.hidden)
         .onReceive(clockTimer) { date in now = date }
+        .onReceive(gsm.$pendingEvolution.compactMap { $0 }) { evo in
+            screenBeforeEvolution = screen
+            gsm.pendingEvolution = nil
+            goTo(.evolutionCutscene(from: evo.from, to: evo.to))
+            // Apply the evolution in game state
+            gsm.evolveActivePokemon(into: evo.to)
+        }
     }
 
     // MARK: - Button actions
@@ -104,6 +131,8 @@ struct MainView: View {
                 pendingButton = .left
             case .status, .bag, .parameters:
                 screen = .menu(selection: lastMenuSelection)
+            case .evolutionCutscene, .eeveeChoice:
+                pendingButton = .left
             }
         }
     }
@@ -119,9 +148,11 @@ struct MainView: View {
             case .radar, .dowsing:
                 pendingButton = .center
             case .team:
-                screen = .walking
+                pendingButton = .center
             case .status, .bag, .parameters:
                 screen = .walking
+            case .evolutionCutscene, .eeveeChoice:
+                pendingButton = .center
             }
         }
     }
@@ -138,6 +169,8 @@ struct MainView: View {
                 pendingButton = .right
             case .status, .bag, .parameters:
                 break
+            case .evolutionCutscene, .eeveeChoice:
+                pendingButton = .right
             }
         }
     }
@@ -168,7 +201,7 @@ struct MainView: View {
                 .transition(.opacity)
 
         case .menu(let sel):
-            WalkerMenuView(selection: sel)
+            WalkerMenuView(selection: sel, currentWatts: gsm.state.currentWatts)
                 .transition(.opacity)
 
         case .radar:
@@ -188,12 +221,45 @@ struct MainView: View {
                 .transition(.opacity)
 
         case .team:
-            TeamView(onBack: { goTo(.menu(selection: lastMenuSelection)) }, buttonEvent: $pendingButton)
-                .transition(.opacity)
+            TeamView(
+                onBack: { goTo(.menu(selection: lastMenuSelection)) },
+                buttonEvent: $pendingButton,
+                onEvolution: { from, to in
+                    screenBeforeEvolution = .team
+                    goTo(.evolutionCutscene(from: from, to: to))
+                },
+                onEeveeChoice: { options, stone in
+                    goTo(.eeveeChoice(options: options, stone: stone))
+                }
+            )
+            .transition(.opacity)
 
         case .parameters:
             ParametersView(onBack: { goTo(.walking) })
                 .transition(.opacity)
+
+        case .evolutionCutscene(let from, let to):
+            EvolutionView(
+                fromSpecies: from,
+                toSpecies: to,
+                onDismiss: { goTo(screenBeforeEvolution == .team ? .team : .walking) },
+                buttonEvent: $pendingButton
+            )
+            .transition(.opacity)
+
+        case .eeveeChoice(let options, let stone):
+            EeveeChoiceView(
+                options: options,
+                stone: stone,
+                onChoice: { chosen in
+                    gsm.useEvolutionStoneOnEevee(stone, into: chosen)
+                    goTo(.evolutionCutscene(from: .eevee, to: chosen))
+                    screenBeforeEvolution = .team
+                },
+                onCancel: { goTo(.team) },
+                buttonEvent: $pendingButton
+            )
+            .transition(.opacity)
         }
     }
 

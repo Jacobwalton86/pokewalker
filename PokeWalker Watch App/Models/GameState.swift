@@ -2,58 +2,63 @@ import Foundation
 
 struct GameState: Codable {
 
-    // MARK: - Active Pokémon & route
+    // MARK: - Active Pokémon & road
     var activePokemon: WalkerPokemon
-    var currentRouteID: String
+    var currentRoadID: String
 
     // MARK: - Lifetime stats
-    var totalWatts: Int         // cumulative, never resets (controls route unlocks)
+    var totalWatts: Int          // cumulative earned, never decreases (controls road unlocks)
     var lifetimeSteps: Int
 
-    // MARK: - Session counters (reset daily)
-    var sessionSteps: Int       // steps in the current session
-    var sessionWatts: Int       // watts earned this session
-    var sessionCatches: Int     // max 3 per day
-    var sessionDowsingUses: Int // max 2 per day
-    var bag: [Item]             // max 3 items
-    var capturedThisSession: [WalkerPokemon]
-    var lastSessionDate: Date   // zeroed to calendar midnight
+    // MARK: - Persistent currency
+    var currentWatts: Int        // spendable balance, persists across days (never resets)
+
+    // MARK: - Session counters (reset daily at midnight)
+    var sessionSteps: Int        // steps today — used for encounter tier calculation only
+    var lastSessionDate: Date    // zeroed to calendar midnight
+
+    // MARK: - Pokemon collection (persistent)
+    var allCaughtPokemon: [WalkerPokemon]   // all ever-caught pokemon
+    var caughtLegendaries: Set<String>       // rawValues of caught legendary species (for uniqueness)
+
+    // MARK: - Bag (unlimited)
+    var bag: [Item]
 
     // MARK: - First launch flag
     var hasChosenStarter: Bool
 
     // MARK: - Derived helpers
-    var currentRoute: Route {
-        Route.all.first { $0.id == currentRouteID } ?? .refreshingField
+
+    var currentRoad: Road {
+        Road.all.first { $0.id == currentRoadID } ?? .viridianForest
     }
 
-    var unlockedRoutes: [Route] {
-        Route.all.filter { $0.wattsRequired <= totalWatts }
+    var unlockedRoads: [Road] {
+        Road.all.filter { $0.wattsRequired <= totalWatts }
     }
 
     var canUseRadar: Bool {
-        sessionCatches < 3 && sessionWatts >= 10
+        currentWatts >= 10
     }
 
     var canUseDowsing: Bool {
-        sessionDowsingUses < 2 && sessionWatts >= 3 && bag.count < 3
+        currentWatts >= 3
     }
 
     // MARK: - Default state
 
     static var `default`: GameState {
         GameState(
-            activePokemon: WalkerPokemon(species: .pikachu),
-            currentRouteID: Route.refreshingField.id,
+            activePokemon: WalkerPokemon(species: .bulbasaur),
+            currentRoadID: Road.viridianForest.id,
             totalWatts: 0,
             lifetimeSteps: 0,
+            currentWatts: 100,           // 100W starter bonus
             sessionSteps: 0,
-            sessionWatts: 0,
-            sessionCatches: 0,
-            sessionDowsingUses: 0,
-            bag: [],
-            capturedThisSession: [],
             lastSessionDate: Calendar.current.startOfDay(for: Date()),
+            allCaughtPokemon: [],
+            caughtLegendaries: [],
+            bag: [],
             hasChosenStarter: false
         )
     }

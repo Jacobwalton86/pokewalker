@@ -55,8 +55,6 @@ struct PokeRadarView: View {
             case .failed:
                 BattleResultView(outcome: .failed)
 
-            case .teamFull(let caught, let idx):
-                teamFullView(caught: caught, replaceIndex: idx)
             }
         }
         .onAppear { startRadar() }
@@ -80,21 +78,6 @@ struct PokeRadarView: View {
 
         case .caught, .fled, .failed:
             onBack()
-
-        case .teamFull(let caught, let idx):
-            let count = gsm.state.capturedThisSession.count
-            switch event {
-            case .left:
-                // TOSS — discard the new catch, go back
-                onBack()
-            case .right:
-                // Cycle to next team member to replace
-                phase = .teamFull(caught, (idx + 1) % count)
-            case .center:
-                // Confirm swap
-                gsm.replaceTeamMember(at: idx, with: caught)
-                phase = .caught(caught)
-            }
 
         default:
             break  // idle, encounterStarted, wildTurn, catchAttempt: buttons locked
@@ -158,68 +141,24 @@ struct PokeRadarView: View {
         }
     }
 
-    /// Two-column swap screen: [caught] → [team member to replace]
-    private func teamFullView(caught: WalkerPokemon, replaceIndex idx: Int) -> some View {
-        let member = gsm.state.capturedThisSession[idx]
-        return VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 0) {
-                // Caught pokemon (left)
-                VStack(spacing: 3) {
-                    PixelSpriteView(imageName: caught.species.spriteName)
-                    Text(caught.species.displayName.uppercased())
-                        .pixelFont(size: 5)
-                        .foregroundColor(.walkerRare)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                .frame(maxWidth: .infinity)
-
-                // Arrow
-                Text("→")
-                    .pixelFont(size: 9)
-                    .foregroundColor(.lcdInk)
-                    .frame(width: 18)
-
-                // Team member to replace (right)
-                VStack(spacing: 3) {
-                    PixelSpriteView(imageName: member.species.spriteName)
-                    Text(member.species.displayName.uppercased())
-                        .pixelFont(size: 5)
-                        .foregroundColor(.lcdDim)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .padding(.horizontal, 6)
-            .frame(maxHeight: .infinity)
-
-            Rectangle()
-                .fill(Color.lcdLine)
-                .frame(height: 1)
-
-            HStack(spacing: 0) {
-                Text("TOSS")
-                    .foregroundColor(.red)
-                    .frame(maxWidth: .infinity)
-                Text("OK")
-                    .foregroundColor(.walkerAccent)
-                    .frame(maxWidth: .infinity)
-                Text("NEXT")
-                    .foregroundColor(.lcdDim)
-                    .frame(maxWidth: .infinity)
-            }
-            .font(.custom("PressStart2P-Regular", size: 5))
-            .padding(.vertical, 6)
-            .background(Color.lcdDateBg)
-        }
-    }
-
     // MARK: - Battle logic
 
     private func startRadar() {
         gsm.spendWatts(10)
-        guard let encounter = BattleEngine.rollEncounter(from: gsm.currentRoute.encounters) else {
+
+        let road = gsm.currentRoad
+        let steps = gsm.sessionSteps
+        var pool = road.availableEncounters(sessionSteps: steps)
+
+        // Legendary roll: 5% chance at 10 000+ daily steps if uncaught
+        if steps >= 10_000,
+           let legendary = road.legendarySpecies,
+           !gsm.state.caughtLegendaries.contains(legendary.rawValue),
+           Int.random(in: 0..<20) == 0 {
+            pool = [RoadEncounter(species: legendary, rarity: .legendary)]
+        }
+
+        guard let encounter = BattleEngine.rollEncounter(from: pool) else {
             onBack()
             return
         }
@@ -240,7 +179,7 @@ struct PokeRadarView: View {
 
     private func handlePlayerAction(_ action: PlayerAction) {
         guard let wild = wildPokemon else { return }
-        let rarity = gsm.currentRoute.encounters.first(where: { $0.species == wild.species })?.rarity ?? .common
+        let rarity = gsm.currentRoad.encounters.first(where: { $0.species == wild.species })?.rarity ?? .common
         let result = BattleEngine.resolvePlayerAction(action, wildHP: wildHP, rarity: rarity)
 
         if action == .catchPokemon {
@@ -248,30 +187,23 @@ struct PokeRadarView: View {
             Task {
                 try? await Task.sleep(for: .seconds(1.2))
                 if result.catchResult == .success {
-                    if gsm.state.capturedThisSession.count >= 3 {
-                        // Team full — let player choose to swap or toss
-                        phase = .teamFull(wild, 0)
-                    } else {
-                        gsm.recordCatch(wild)
-                        phase = .caught(wild)
-                    }
+                    gsm.recordCatch(wild)
+                    phase = .caught(wild)
                 } else {
-                    // Per Pokéwalker rules: failed catch → wild automatically flees + 10W lost
+                    // Failed catch — wild flees, no watt penalty
                     WKInterfaceDevice.current().play(.failure)
-                    gsm.spendWatts(10)
                     phase = .fled
                 }
             }
             return
         }
 
-        // Apply HP changes immediately so both are visible during the 1-second pause
+        // Apply HP changes immediately
         wildHP = result.newWildHP
         if result.playerTakesDamage {
             playerHP = max(0, playerHP - 1)
         }
 
-        // Trigger sequential sprite animations before switching to wildTurn
         lastPlayerAction = action
         lastWildAction = result.wildResponse
         animationID += 1
@@ -281,23 +213,21 @@ struct PokeRadarView: View {
         Task {
             try? await Task.sleep(for: .seconds(1.0))
 
-            // Wild knocked out (HP 0) → automatically flees
             if wildHP <= 0 {
                 WKInterfaceDevice.current().play(.directionDown)
                 phase = .fled
                 return
             }
 
-            // Wild ran away — only succeeds when the player was NOT attacking.
             if result.wildResponse == .run && action == .dodge {
                 WKInterfaceDevice.current().play(.directionDown)
                 phase = .fled
                 return
             }
 
-            // Player knocked out
+            // Player knocked out — no watt penalty
             if playerHP <= 0 {
-                gsm.spendWatts(10)
+                WKInterfaceDevice.current().play(.failure)
                 phase = .failed
                 return
             }

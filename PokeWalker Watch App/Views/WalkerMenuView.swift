@@ -20,9 +20,16 @@ private let menuItems: [WalkerMenuItem] = [
 struct WalkerMenuView: View {
 
     let selection: Int   // 1–6
+    let currentWatts: Int
 
     var body: some View {
         VStack(spacing: 0) {
+
+            // ── Watts display ─────────────────────────────────────────────────
+            Text("\(currentWatts)W")
+                .pixelFont(size: 8)
+                .foregroundColor(.lcdInk)
+                .padding(.top, 6)
 
             // ── Icon row ──────────────────────────────────────────────────────
             HStack(spacing: 0) {

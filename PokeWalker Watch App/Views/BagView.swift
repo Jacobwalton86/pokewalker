@@ -28,8 +28,11 @@ struct BagView: View {
                 } else {
                     List(gsm.state.bag.indices, id: \.self) { index in
                         HStack {
-                            Text(gsm.state.bag[index].symbol)
-                                .font(.system(size: 14))
+                            Image("UI/item_sprite")
+                                .interpolation(.none)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 14, height: 14)
                             Text(gsm.state.bag[index].displayName.uppercased())
                                 .pixelFont(size: 6)
                                 .foregroundColor(.lcdInk)

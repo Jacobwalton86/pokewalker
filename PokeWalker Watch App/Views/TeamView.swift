@@ -1,143 +1,263 @@
 import SwiftUI
 
+private enum TeamTab { case team, bag }
+
 struct TeamView: View {
 
     @EnvironmentObject var gsm: GameStateManager
     let onBack: () -> Void
     @Binding var buttonEvent: GameButton?
 
-    @State private var showingItems: Bool = false
+    // Callbacks to MainView for triggering evolution cutscenes
+    var onEvolution: (PokemonSpecies, PokemonSpecies) -> Void = { _, _ in }
+    var onEeveeChoice: ([PokemonSpecies], Item) -> Void = { _, _ in }
+
+    @State private var tab: TeamTab = .team
+    @State private var selectedIndex: Int = 0
+    @State private var statusMessage: String? = nil
+
+    // MARK: - Sorted pokemon list
+
+    private var sortedTeam: [WalkerPokemon] {
+        gsm.state.allCaughtPokemon.sorted { $0.species.pokedexNumber < $1.species.pokedexNumber }
+    }
 
     var body: some View {
         ZStack {
             Color.lcdBg
 
-            VStack(spacing: 4) {
-                // Tab header — only show the arrow that has a valid action
-                HStack(spacing: 0) {
-                    // ◀ active only on ITEMS (goes back to TEAM)
-                    Text("◀")
-                        .pixelFont(size: 6)
-                        .foregroundColor(.lcdDim)
-                        .opacity(showingItems ? 1.0 : 0.0)
-                        .frame(width: 14)
+            VStack(spacing: 0) {
+                tabHeader
+                    .padding(.top, 5)
+                    .padding(.horizontal, 6)
 
-                    Spacer()
-
-                    Text(showingItems ? "ITEMS" : "TEAM")
-                        .pixelFont(size: 8)
+                if let msg = statusMessage {
+                    Text(msg)
+                        .pixelFont(size: 7)
                         .foregroundColor(.lcdInk)
-
+                        .padding(.top, 4)
                     Spacer()
-
-                    // ▶ active only on TEAM (goes to ITEMS)
-                    Text("▶")
-                        .pixelFont(size: 6)
-                        .foregroundColor(.lcdDim)
-                        .opacity(showingItems ? 0.0 : 1.0)
-                        .frame(width: 14)
-                }
-                .padding(.horizontal, 6)
-                .padding(.top, 6)
-
-                if showingItems {
-                    itemsContent
-                } else {
+                } else if tab == .team {
                     teamContent
+                } else {
+                    bagContent
                 }
             }
         }
         .onChange(of: buttonEvent) { _, event in
             guard let event else { return }
             buttonEvent = nil
-            handleButtonEvent(event)
+            handleButton(event)
         }
     }
 
-    // MARK: - Tab content
+    // MARK: - Tab header
+
+    private var tabHeader: some View {
+        HStack(spacing: 0) {
+            Text("◀")
+                .pixelFont(size: 6)
+                .foregroundColor(tab == .team ? .lcdDim : .lcdInk)
+                .frame(width: 14)
+            Spacer()
+            Text(tab == .team ? "TEAM" : "BAG")
+                .pixelFont(size: 8)
+                .foregroundColor(.lcdInk)
+            Spacer()
+            Text("▶")
+                .pixelFont(size: 6)
+                .foregroundColor(tab == .bag ? .lcdDim : .lcdInk)
+                .frame(width: 14)
+        }
+    }
+
+    // MARK: - TEAM tab
 
     private var teamContent: some View {
-        let capped = min(gsm.state.capturedThisSession.count, 3)
-        return Group {
-            Text("\(capped)/3 TODAY")
-                .pixelFont(size: 6)
-                .foregroundColor(.lcdDim)
-
-            if gsm.state.capturedThisSession.isEmpty {
+        Group {
+            if sortedTeam.isEmpty {
                 Spacer()
                 Text("NONE YET")
                     .pixelFont(size: 7)
                     .foregroundColor(.lcdDim.opacity(0.6))
                 Spacer()
             } else {
-                List(gsm.state.capturedThisSession.prefix(3).indices, id: \.self) { index in
-                    let pokemon = gsm.state.capturedThisSession[index]
-                    HStack(spacing: 4) {
-                        PixelSpriteView(imageName: pokemon.species.spriteName)
-                            .frame(width: 22, height: 18)
-                        Text(pokemon.species.displayName.uppercased())
-                            .pixelFont(size: 6)
-                            .foregroundColor(.lcdInk)
-                        Spacer()
-                        Text("Lv\(pokemon.level)")
-                            .pixelFont(size: 5)
-                            .foregroundColor(.lcdDim)
+                ScrollViewReader { proxy in
+                    List(Array(sortedTeam.enumerated()), id: \.offset) { i, pokemon in
+                        teamRow(index: i, pokemon: pokemon)
+                            .id(i)
+                            .listRowBackground(
+                                i == selectedIndex
+                                    ? Color.lcdInk.opacity(0.15)
+                                    : Color.lcdBg
+                            )
                     }
-                    .listRowBackground(Color.lcdBg)
+                    .listStyle(.plain)
+                    .background(Color.lcdBg)
+                    .onChange(of: selectedIndex) { _, newIdx in
+                        withAnimation { proxy.scrollTo(newIdx, anchor: .center) }
+                    }
                 }
-                .listStyle(.plain)
-                .background(Color.lcdBg)
             }
         }
     }
 
-    private var itemsContent: some View {
-        Group {
-            Text("\(gsm.state.bag.count)/3 ITEMS")
+    private func teamRow(index: Int, pokemon: WalkerPokemon) -> some View {
+        HStack(spacing: 4) {
+            // Active marker
+            Text(pokemon.id == gsm.state.activePokemon.id ? "▶" : " ")
                 .pixelFont(size: 6)
-                .foregroundColor(.lcdDim)
+                .foregroundColor(.lcdInk)
+                .frame(width: 8)
 
+            PixelSpriteView(imageName: pokemon.species.spriteName)
+                .frame(width: 20, height: 16)
+
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 2) {
+                    Text(pokemon.species.displayName.uppercased())
+                        .pixelFont(size: 5)
+                        .foregroundColor(.lcdInk)
+                    if pokemon.species.isLegendary {
+                        Text("★")
+                            .pixelFont(size: 5)
+                            .foregroundColor(.lcdInk)
+                    }
+                }
+                Text("Lv\(pokemon.level)")
+                    .pixelFont(size: 5)
+                    .foregroundColor(.lcdDim)
+            }
+            Spacer()
+        }
+    }
+
+    // MARK: - BAG tab
+
+    private var bagContent: some View {
+        Group {
             if gsm.state.bag.isEmpty {
                 Spacer()
-                Text("NONE YET")
+                Text("BAG EMPTY")
                     .pixelFont(size: 7)
                     .foregroundColor(.lcdDim.opacity(0.6))
                 Spacer()
             } else {
-                List(gsm.state.bag.indices, id: \.self) { index in
-                    HStack(spacing: 4) {
-                        Text(gsm.state.bag[index].symbol)
-                            .font(.system(size: 13))
-                        Text(gsm.state.bag[index].displayName.uppercased())
-                            .pixelFont(size: 6)
-                            .foregroundColor(.lcdInk)
+                ScrollViewReader { proxy in
+                    List(Array(gsm.state.bag.enumerated()), id: \.offset) { i, item in
+                        bagRow(index: i, item: item)
+                            .id(i)
+                            .listRowBackground(
+                                i == selectedIndex
+                                    ? Color.lcdInk.opacity(0.15)
+                                    : Color.lcdBg
+                            )
                     }
-                    .listRowBackground(Color.lcdBg)
+                    .listStyle(.plain)
+                    .background(Color.lcdBg)
+                    .onChange(of: selectedIndex) { _, newIdx in
+                        withAnimation { proxy.scrollTo(newIdx, anchor: .center) }
+                    }
                 }
-                .listStyle(.plain)
-                .background(Color.lcdBg)
             }
+        }
+    }
+
+    private func bagRow(index: Int, item: Item) -> some View {
+        HStack(spacing: 4) {
+            Image(item.spriteName)
+                .interpolation(.none)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 16, height: 16)
+                .blendMode(.multiply)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.displayName.uppercased())
+                    .pixelFont(size: 5)
+                    .foregroundColor(.lcdInk)
+                Text(item.effectDescription)
+                    .pixelFont(size: 5)
+                    .foregroundColor(.lcdDim)
+            }
+            Spacer()
         }
     }
 
     // MARK: - Button handling
-    // Navigation is linear: [menu] ← TEAM ← left | right → ITEMS → [dead end]
 
-    private func handleButtonEvent(_ event: GameButton) {
+    private func handleButton(_ event: GameButton) {
+        // Clear status message on any press
+        if statusMessage != nil {
+            statusMessage = nil
+            return
+        }
+
         switch event {
         case .left:
-            if showingItems {
-                showingItems = false   // ITEMS → TEAM
+            if tab == .bag {
+                tab = .team
+                selectedIndex = 0
             } else {
-                onBack()               // TEAM → back to menu
+                onBack()
             }
+
         case .right:
-            if !showingItems {
-                showingItems = true    // TEAM → ITEMS
+            if tab == .team {
+                tab = .bag
+                selectedIndex = 0
             }
-            // right on ITEMS: do nothing (dead end)
+            // right on BAG: do nothing
+
         case .center:
-            break  // handled by MainView (go to walking)
+            if tab == .team {
+                selectPokemon()
+            } else {
+                useSelectedItem()
+            }
+        }
+    }
+
+    private func selectPokemon() {
+        let team = sortedTeam
+        guard selectedIndex < team.count else { return }
+        let chosen = team[selectedIndex]
+        gsm.switchActivePokemon(to: chosen)
+        showStatus("ACTIVE!")
+    }
+
+    private func useSelectedItem() {
+        guard selectedIndex < gsm.state.bag.count else { return }
+        let item = gsm.state.bag[selectedIndex]
+        let result = gsm.useItemOnActivePokemon(item)
+        switch result {
+        case .xpGranted(let xp):
+            showStatus("+\(xp) XP!")
+        case .leveledUp:
+            // Check if evolution was triggered
+            if let pending = gsm.pendingEvolution {
+                gsm.pendingEvolution = nil
+                onEvolution(pending.from, pending.to)
+            } else {
+                showStatus("LEVEL UP!")
+            }
+        case .evolved(let species):
+            onEvolution(gsm.state.activePokemon.species, species)
+        case .eeveeChoice(let options):
+            onEeveeChoice(options, item)
+        case .notApplicable:
+            showStatus("NO EFFECT")
+        }
+        // Reset selection if bag shrank
+        if selectedIndex >= gsm.state.bag.count {
+            selectedIndex = max(0, gsm.state.bag.count - 1)
+        }
+    }
+
+    private func showStatus(_ msg: String) {
+        statusMessage = msg
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            if self.statusMessage == msg { self.statusMessage = nil }
         }
     }
 }

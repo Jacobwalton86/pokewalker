@@ -23,7 +23,6 @@ enum BattlePhase: Equatable {
     case fled
     case caught(WalkerPokemon)
     case failed
-    case teamFull(WalkerPokemon, Int)               // caught pokemon + current replacement index (0…2)
 
     static func == (lhs: BattlePhase, rhs: BattlePhase) -> Bool {
         switch (lhs, rhs) {
@@ -52,9 +51,9 @@ struct BattleEngine {
         }
         let modifier: Double
         switch rarity {
-        case .rare:       modifier = 0.5
-        case .common:     modifier = 1.0
-        case .veryCommon: modifier = 1.5
+        case .rare, .legendary: modifier = 0.3
+        case .common:           modifier = 1.0
+        case .veryCommon:       modifier = 1.5
         }
         return min(base * modifier, 0.95)
     }
@@ -126,12 +125,13 @@ struct BattleEngine {
     }
 
     /// Pick a random encounter from a route's pool, weighted by rarity.
-    static func rollEncounter(from encounters: [RouteEncounter]) -> RouteEncounter? {
+    static func rollEncounter(from encounters: [RoadEncounter]) -> RoadEncounter? {
         guard !encounters.isEmpty else { return nil }
-        var weighted: [RouteEncounter] = []
+        var weighted: [RoadEncounter] = []
         for enc in encounters {
             let weight: Int
             switch enc.rarity {
+            case .legendary:  weight = 1
             case .rare:       weight = 1
             case .common:     weight = 3
             case .veryCommon: weight = 6

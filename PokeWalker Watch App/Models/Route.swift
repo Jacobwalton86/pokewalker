@@ -1,152 +1,269 @@
 import Foundation
 
-struct RouteEncounter: Codable, Identifiable {
+// MARK: - Road encounter
+
+struct RoadEncounter: Codable, Identifiable {
     var id: String { species.rawValue }
     let species: PokemonSpecies
     let rarity: Rarity
 }
 
-struct Route: Codable, Identifiable, Equatable {
+// MARK: - Road
+
+struct Road: Codable, Identifiable, Equatable {
     let id: String
     let name: String
     let wattsRequired: Int
-    let encounters: [RouteEncounter]
-    let itemPool: [Item]
+    let encounters: [RoadEncounter]
+    let itemPool: [RoadItemDrop]
+    /// Optional legendary that can appear on this road (10 000+ daily steps, unique)
+    let legendarySpecies: PokemonSpecies?
 
-    static func == (lhs: Route, rhs: Route) -> Bool { lhs.id == rhs.id }
+    static func == (lhs: Road, rhs: Road) -> Bool { lhs.id == rhs.id }
+
+    // MARK: Step-tier encounter filtering
+
+    /// Returns the encounter pool available at the given daily step count.
+    /// - 0–999 steps:    only .veryCommon
+    /// - 1000–4999 steps: .veryCommon + .common
+    /// - 5000+ steps:     .veryCommon + .common + .rare
+    /// Legendary encounters are handled separately via `legendarySpecies`.
+    func availableEncounters(sessionSteps: Int) -> [RoadEncounter] {
+        switch sessionSteps {
+        case ..<1000:
+            return encounters.filter { $0.rarity == .veryCommon }
+        case ..<5000:
+            return encounters.filter { $0.rarity == .veryCommon || $0.rarity == .common }
+        default:
+            return encounters.filter { $0.rarity != .legendary }
+        }
+    }
+
+    // MARK: Road preview image asset name
+
+    var previewImageName: String? {
+        switch id {
+        case "viridian_forest":  return "Roads/route_forests2"
+        case "route_1":          return "Roads/route_plains2"
+        case "cerulean_cape":    return "Roads/route_sea2"
+        case "mt_moon":          return "Roads/route_caves2"
+        case "lavender_tower":   return "Roads/route_towns2"
+        case "vermilion_docks":  return "Roads/route_city2"
+        case "safari_zone":      return "Roads/route_paths2"
+        case "victory_road":     return "Roads/route_lakes2"
+        default:                 return nil
+        }
+    }
 }
 
-// MARK: - Static route definitions
+// MARK: - Static road definitions
 
-extension Route {
-    static let all: [Route] = [
-        refreshingField,
-        noisyForest,
-        ruggedRoad,
-        beautifulBeach,
-        suburbanArea,
-        dimCave,
-        blueLake,
-        townOutskirts
+extension Road {
+
+    static let all: [Road] = [
+        viridianForest,
+        route1,
+        ceruleanCape,
+        mtMoon,
+        lavenderTower,
+        vermilionDocks,
+        safariZone,
+        victoryRoad,
     ]
 
-    static let refreshingField = Route(
-        id: "refreshing_field",
-        name: "Refreshing Field",
+    // ── Road 1: Viridian Forest (0W) ──────────────────────────────────────────
+    static let viridianForest = Road(
+        id: "viridian_forest",
+        name: "Viridian Forest",
         wattsRequired: 0,
         encounters: [
-            .init(species: .pikachu,   rarity: .rare),
-            .init(species: .jigglypuff, rarity: .rare),
-            .init(species: .ekans,     rarity: .common),
-            .init(species: .meowth,    rarity: .common),
-            .init(species: .rattata,   rarity: .veryCommon),
-            .init(species: .magikarp,  rarity: .veryCommon)
-        ],
-        itemPool: Item.refreshingFieldPool
-    )
-
-    static let noisyForest = Route(
-        id: "noisy_forest",
-        name: "Noisy Forest",
-        wattsRequired: 0,
-        encounters: [
-            .init(species: .natu,      rarity: .rare),
-            .init(species: .exeggcute, rarity: .rare),
+            // Very Common
+            .init(species: .caterpie,  rarity: .veryCommon),
+            .init(species: .weedle,    rarity: .veryCommon),
+            .init(species: .pidgey,    rarity: .veryCommon),
+            // Common
+            .init(species: .oddish,    rarity: .common),
+            .init(species: .pikachu,   rarity: .common),
             .init(species: .bellsprout, rarity: .common),
-            .init(species: .metapod,   rarity: .common),
-            .init(species: .hoothoot,  rarity: .veryCommon),
-            .init(species: .caterpie,  rarity: .veryCommon)
+            .init(species: .paras,     rarity: .common),
+            // Rare
+            .init(species: .bulbasaur, rarity: .rare),
+            .init(species: .scyther,   rarity: .rare),
+            .init(species: .venonat,   rarity: .rare),
         ],
-        itemPool: Item.noisyForestPool
+        itemPool: RoadItemDrop.viridianForestPool,
+        legendarySpecies: nil
     )
 
-    static let ruggedRoad = Route(
-        id: "rugged_road",
-        name: "Rugged Road",
-        wattsRequired: 50,
+    // ── Road 2: Route 1 (0W) ──────────────────────────────────────────────────
+    static let route1 = Road(
+        id: "route_1",
+        name: "Route 1",
+        wattsRequired: 0,
         encounters: [
-            .init(species: .ponyta,  rarity: .rare),
-            .init(species: .magby,   rarity: .rare),
-            .init(species: .machop,  rarity: .common),
-            .init(species: .onix,    rarity: .common),
-            .init(species: .geodude, rarity: .veryCommon),
-            .init(species: .hoothoot, rarity: .veryCommon)
+            // Very Common
+            .init(species: .pidgey,    rarity: .veryCommon),
+            .init(species: .rattata,   rarity: .veryCommon),
+            .init(species: .spearow,   rarity: .veryCommon),
+            // Common
+            .init(species: .ekans,     rarity: .common),
+            .init(species: .vulpix,    rarity: .common),
+            .init(species: .mankey,    rarity: .common),
+            .init(species: .jigglypuff, rarity: .common),
+            .init(species: .growlithe, rarity: .common),
+            // Rare
+            .init(species: .charmander, rarity: .rare),
+            .init(species: .sandshrew, rarity: .rare),
+            .init(species: .tauros,    rarity: .rare),
         ],
-        itemPool: Item.ruggedRoadPool
+        itemPool: RoadItemDrop.route1Pool,
+        legendarySpecies: nil
     )
 
-    static let beautifulBeach = Route(
-        id: "beautiful_beach",
-        name: "Beautiful Beach",
-        wattsRequired: 200,
+    // ── Road 3: Cerulean Cape (0W) ────────────────────────────────────────────
+    static let ceruleanCape = Road(
+        id: "cerulean_cape",
+        name: "Cerulean Cape",
+        wattsRequired: 0,
         encounters: [
-            .init(species: .staryu,   rarity: .rare),
-            .init(species: .slowpoke, rarity: .rare),
-            .init(species: .psyduck,  rarity: .common),
-            .init(species: .sunkern,  rarity: .common),
-            .init(species: .poliwag,  rarity: .veryCommon),
-            .init(species: .magikarp, rarity: .veryCommon)
+            // Very Common
+            .init(species: .poliwag,   rarity: .veryCommon),
+            .init(species: .tentacool, rarity: .veryCommon),
+            .init(species: .slowpoke,  rarity: .veryCommon),
+            // Common
+            .init(species: .shellder,  rarity: .common),
+            .init(species: .staryu,    rarity: .common),
+            .init(species: .goldeen,   rarity: .common),
+            .init(species: .seel,      rarity: .common),
+            .init(species: .horsea,    rarity: .common),
+            // Rare
+            .init(species: .squirtle,  rarity: .rare),
+            .init(species: .lapras,    rarity: .rare),
+            .init(species: .psyduck,   rarity: .rare),
         ],
-        itemPool: Item.beautifulBeachPool
+        itemPool: RoadItemDrop.ceruleanCapePool,
+        legendarySpecies: .articuno
     )
 
-    static let suburbanArea = Route(
-        id: "suburban_area",
-        name: "Suburban Area",
+    // ── Road 4: Mt. Moon (500W) ────────────────────────────────────────────────
+    static let mtMoon = Road(
+        id: "mt_moon",
+        name: "Mt. Moon",
         wattsRequired: 500,
         encounters: [
-            .init(species: .elekid,    rarity: .rare),
-            .init(species: .murkrow,   rarity: .rare),
-            .init(species: .magnemite, rarity: .common),
-            .init(species: .rattata,   rarity: .common),
-            .init(species: .hoothoot,  rarity: .veryCommon),
-            .init(species: .meowth,    rarity: .veryCommon)
+            // Very Common
+            .init(species: .zubat,     rarity: .veryCommon),
+            .init(species: .geodude,   rarity: .veryCommon),
+            .init(species: .diglett,   rarity: .veryCommon),
+            // Common
+            .init(species: .onix,      rarity: .common),
+            .init(species: .clefairy,  rarity: .common),
+            .init(species: .jigglypuff, rarity: .common),
+            .init(species: .cubone,    rarity: .common),
+            .init(species: .paras,     rarity: .common),
+            // Rare
+            .init(species: .omanyte,   rarity: .rare),
+            .init(species: .kabuto,    rarity: .rare),
+            .init(species: .magnemite, rarity: .rare),
         ],
-        itemPool: Item.suburbanAreaPool
+        itemPool: RoadItemDrop.mtMoonPool,
+        legendarySpecies: .mew
     )
 
-    static let dimCave = Route(
-        id: "dim_cave",
-        name: "Dim Cave",
-        wattsRequired: 1000,
+    // ── Road 5: Lavender Tower (1500W) ────────────────────────────────────────
+    static let lavenderTower = Road(
+        id: "lavender_tower",
+        name: "Lavender Tower",
+        wattsRequired: 1500,
         encounters: [
-            .init(species: .smoochum, rarity: .rare),
-            .init(species: .gastly,   rarity: .rare),
-            .init(species: .machop,   rarity: .common),
-            .init(species: .onix,     rarity: .common),
-            .init(species: .zubat,    rarity: .veryCommon),
-            .init(species: .geodude,  rarity: .veryCommon)
+            // Very Common
+            .init(species: .gastly,    rarity: .veryCommon),
+            .init(species: .drowzee,   rarity: .veryCommon),
+            .init(species: .abra,      rarity: .veryCommon),
+            // Common
+            .init(species: .grimer,    rarity: .common),
+            .init(species: .krabby,    rarity: .common),
+            .init(species: .voltorb,   rarity: .common),
+            .init(species: .nidoranf,  rarity: .common),
+            // Rare
+            .init(species: .jynx,      rarity: .rare),
+            .init(species: .ditto,     rarity: .rare),
+            .init(species: .chansey,   rarity: .rare),
         ],
-        itemPool: Item.dimCavePool
+        itemPool: RoadItemDrop.lavenderTowerPool,
+        legendarySpecies: .zapdos
     )
 
-    static let blueLake = Route(
-        id: "blue_lake",
-        name: "Blue Lake",
-        wattsRequired: 2000,
-        encounters: [
-            .init(species: .dratini,  rarity: .rare),
-            .init(species: .shellder, rarity: .rare),
-            .init(species: .krabby,   rarity: .common),
-            .init(species: .tentacool, rarity: .common),
-            .init(species: .poliwag,  rarity: .veryCommon),
-            .init(species: .magikarp, rarity: .veryCommon)
-        ],
-        itemPool: Item.blueLakePool
-    )
-
-    static let townOutskirts = Route(
-        id: "town_outskirts",
-        name: "Town Outskirts",
+    // ── Road 6: Vermilion Docks (3000W) ───────────────────────────────────────
+    static let vermilionDocks = Road(
+        id: "vermilion_docks",
+        name: "Vermilion Docks",
         wattsRequired: 3000,
         encounters: [
-            .init(species: .abra,    rarity: .rare),
-            .init(species: .voltorb, rarity: .rare),
-            .init(species: .grimer,  rarity: .common),
-            .init(species: .koffing, rarity: .common),
-            .init(species: .rattata, rarity: .veryCommon),
-            .init(species: .furret,  rarity: .veryCommon)
+            // Very Common
+            .init(species: .magikarp,  rarity: .veryCommon),
+            .init(species: .meowth,    rarity: .veryCommon),
+            .init(species: .koffing,   rarity: .veryCommon),
+            // Common
+            .init(species: .machop,    rarity: .common),
+            .init(species: .farfetchd, rarity: .common),
+            .init(species: .doduo,     rarity: .common),
+            .init(species: .tangela,   rarity: .common),
+            // Rare
+            .init(species: .pinsir,    rarity: .rare),
+            .init(species: .porygon,   rarity: .rare),
+            .init(species: .eevee,     rarity: .rare),
         ],
-        itemPool: Item.townOutskirtsPool
+        itemPool: RoadItemDrop.vermilionDocksPool,
+        legendarySpecies: .moltres
+    )
+
+    // ── Road 7: Safari Zone (6000W) ───────────────────────────────────────────
+    static let safariZone = Road(
+        id: "safari_zone",
+        name: "Safari Zone",
+        wattsRequired: 6000,
+        encounters: [
+            // Very Common
+            .init(species: .nidoranf,  rarity: .veryCommon),
+            .init(species: .nidoranm,  rarity: .veryCommon),
+            .init(species: .rhyhorn,   rarity: .veryCommon),
+            // Common
+            .init(species: .ponyta,    rarity: .common),
+            .init(species: .kangaskhan, rarity: .common),
+            .init(species: .exeggcute, rarity: .common),
+            .init(species: .mrmime,    rarity: .common),
+            // Rare
+            .init(species: .scyther,   rarity: .rare),
+            .init(species: .dratini,   rarity: .rare),
+            .init(species: .electabuzz, rarity: .rare),
+            .init(species: .magmar,    rarity: .rare),
+        ],
+        itemPool: RoadItemDrop.safariZonePool,
+        legendarySpecies: nil
+    )
+
+    // ── Road 8: Victory Road (10000W) ─────────────────────────────────────────
+    static let victoryRoad = Road(
+        id: "victory_road",
+        name: "Victory Road",
+        wattsRequired: 10000,
+        encounters: [
+            // Very Common
+            .init(species: .onix,      rarity: .veryCommon),
+            .init(species: .hitmonlee, rarity: .veryCommon),
+            .init(species: .hitmonchan, rarity: .veryCommon),
+            // Common
+            .init(species: .lickitung, rarity: .common),
+            .init(species: .machop,    rarity: .common),
+            .init(species: .golbat,    rarity: .common),
+            .init(species: .mankey,    rarity: .common),
+            // Rare
+            .init(species: .snorlax,   rarity: .rare),
+            .init(species: .aerodactyl, rarity: .rare),
+            .init(species: .dratini,   rarity: .rare),
+        ],
+        itemPool: RoadItemDrop.victoryRoadPool,
+        legendarySpecies: .mewtwo
     )
 }

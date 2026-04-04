@@ -2,19 +2,32 @@ import Foundation
 import WatchKit
 import Combine
 
+// MARK: - Item use result
+
+enum UseItemResult {
+    case xpGranted(Int)
+    case leveledUp
+    case evolved(PokemonSpecies)
+    case eeveeChoice([PokemonSpecies])   // caller must present choice UI
+    case notApplicable
+}
+
 final class GameStateManager: ObservableObject {
 
     @Published var state: GameState {
         didSet { scheduleSave() }
     }
 
-    private let stateKey = "gameState_v1"
+    /// Set by applyPedometerUpdate when the active pokemon levels up into an evolution.
+    @Published var pendingEvolution: (from: PokemonSpecies, to: PokemonSpecies)? = nil
+
+    private let stateKey = "gameState_v2"
     private var saveWorkItem: DispatchWorkItem?
 
     // MARK: - Init
 
     init() {
-        if let data = UserDefaults.standard.data(forKey: "gameState_v1"),
+        if let data = UserDefaults.standard.data(forKey: "gameState_v2"),
            let saved = try? JSONDecoder().decode(GameState.self, from: data) {
             state = saved
         } else {
@@ -28,91 +41,167 @@ final class GameStateManager: ObservableObject {
     func checkAndResetSessionIfNeeded() {
         let todayStart = Calendar.current.startOfDay(for: Date())
         if state.lastSessionDate < todayStart {
-            resetSession(to: todayStart)
+            state.sessionSteps = 0
+            state.lastSessionDate = todayStart
         }
-    }
-
-    private func resetSession(to date: Date) {
-        state.sessionSteps = 0
-        state.sessionWatts = 0
-        state.sessionCatches = 0
-        state.sessionDowsingUses = 0
-        state.capturedThisSession = []
-        state.bag = []
-        state.lastSessionDate = date
     }
 
     // MARK: - Pedometer integration
 
     /// Called whenever PedometerManager publishes a new step count.
-    /// Uses the cumulative total from session start — idempotent, no drift.
+    /// Cumulative from session start — idempotent.
     func applyPedometerUpdate(steps: Int) {
         checkAndResetSessionIfNeeded()
         guard steps != state.sessionSteps else { return }
 
         let addedSteps = max(0, steps - state.sessionSteps)
-        let newSessionWatts = Int(Double(steps / 20) * state.activePokemon.wattModifier)
-        let addedWatts = max(0, newSessionWatts - state.sessionWatts)
+        let totalStepsForWatts = state.lifetimeSteps + addedSteps
+        let newTotalWatts = Int(Double(totalStepsForWatts / 20) * state.activePokemon.wattModifier)
+        let addedWatts = max(0, newTotalWatts - state.totalWatts)
 
         state.sessionSteps = steps
-        state.sessionWatts = newSessionWatts
         state.lifetimeSteps += addedSteps
-        state.totalWatts += addedWatts
+        state.totalWatts = newTotalWatts
+        state.currentWatts += addedWatts
 
-        // EXP: 1 per step, capped to +1 level per session
+        // EXP: 1 per step
         if addedSteps > 0 {
-            state.activePokemon.applyExp(addedSteps)
+            let leveledUp = state.activePokemon.applyExp(addedSteps)
+            if leveledUp, state.activePokemon.canEvolveByLevel(),
+               let evo = state.activePokemon.species.evolution,
+               case .level = evo.condition {
+                pendingEvolution = (from: state.activePokemon.species, to: evo.into)
+            }
         }
     }
 
-    // MARK: - Mutations
+    // MARK: - Watts
 
     func spendWatts(_ amount: Int) {
-        state.sessionWatts = max(0, state.sessionWatts - amount)
+        state.currentWatts = max(0, state.currentWatts - amount)
     }
+
+    // MARK: - Catching
 
     func recordCatch(_ pokemon: WalkerPokemon) {
-        state.capturedThisSession.append(pokemon)
-        state.sessionCatches += 1
+        state.allCaughtPokemon.append(pokemon)
+        if pokemon.species.isLegendary {
+            state.caughtLegendaries.insert(pokemon.species.rawValue)
+        }
         WKInterfaceDevice.current().play(.success)
     }
 
-    func replaceTeamMember(at index: Int, with pokemon: WalkerPokemon) {
-        guard index < state.capturedThisSession.count else { return }
-        state.capturedThisSession[index] = pokemon
-        WKInterfaceDevice.current().play(.success)
-    }
+    // MARK: - Dowsing
 
-    func recordDowsingUse() {
-        state.sessionDowsingUses += 1
+    func spendDowsingWatts() {
         spendWatts(3)
     }
 
     func addItemToBag(_ item: Item) {
-        guard state.bag.count < 3 else { return }
         state.bag.append(item)
     }
 
-    func setRoute(_ route: Route) {
-        guard state.unlockedRoutes.contains(route) else { return }
-        state.currentRouteID = route.id
+    // MARK: - Road
+
+    func setRoad(_ road: Road) {
+        guard state.unlockedRoads.contains(road) else { return }
+        state.currentRoadID = road.id
     }
 
-    func setActivePokemon(_ pokemon: WalkerPokemon) {
+    // MARK: - Active pokemon switching
+
+    func switchActivePokemon(to pokemon: WalkerPokemon) {
         state.activePokemon = pokemon
     }
 
+    // MARK: - Item usage
+
+    /// Use the given bag item on the active pokemon.
+    /// Removes the item from the bag if consumed.
+    @discardableResult
+    func useItemOnActivePokemon(_ item: Item) -> UseItemResult {
+        guard let index = state.bag.firstIndex(of: item) else { return .notApplicable }
+
+        switch item.effect {
+
+        case .grantXP(let xp):
+            state.bag.remove(at: index)
+            let leveled = state.activePokemon.applyExp(xp)
+            syncActivePokemonInCollection()
+            if leveled {
+                checkLevelEvolution()
+                return .leveledUp
+            }
+            return .xpGranted(xp)
+
+        case .levelUp:
+            state.bag.remove(at: index)
+            if state.activePokemon.level < 100 {
+                state.activePokemon.level += 1
+                state.activePokemon.exp = PokemonSpecies.expForLevel(state.activePokemon.level)
+            }
+            syncActivePokemonInCollection()
+            checkLevelEvolution()
+            return .leveledUp
+
+        case .evolutionStone:
+            let options = state.activePokemon.possibleEvolutionsWithItem(item)
+            if options.isEmpty { return .notApplicable }
+            if state.activePokemon.species == .eevee && options.count > 1 {
+                // Do NOT consume yet — caller will call evolveActivePokemon after choice
+                return .eeveeChoice(options)
+            }
+            state.bag.remove(at: index)
+            evolveActivePokemon(into: options[0])
+            return .evolved(options[0])
+
+        case .linkCable:
+            let options = state.activePokemon.possibleEvolutionsWithItem(item)
+            if options.isEmpty { return .notApplicable }
+            state.bag.remove(at: index)
+            evolveActivePokemon(into: options[0])
+            return .evolved(options[0])
+
+        case .collectible:
+            return .notApplicable
+        }
+    }
+
+    /// Called after Eevee stone choice is made. Consumes the stone and evolves.
+    func useEvolutionStoneOnEevee(_ stone: Item, into species: PokemonSpecies) {
+        if let index = state.bag.firstIndex(of: stone) {
+            state.bag.remove(at: index)
+        }
+        evolveActivePokemon(into: species)
+    }
+
+    // MARK: - Evolution
+
+    /// Evolve the active pokemon into the given species.
+    /// Replaces the species in both `activePokemon` and `allCaughtPokemon` (first matching id).
+    func evolveActivePokemon(into species: PokemonSpecies) {
+        state.activePokemon.species = species
+        syncActivePokemonInCollection()
+        WKInterfaceDevice.current().play(.success)
+    }
+
+    // MARK: - Starter
+
     func completeStarterSelection(species: PokemonSpecies) {
-        state.activePokemon = WalkerPokemon(species: species, level: 5, happiness: 100)
+        let starter = WalkerPokemon(species: species, level: 5, happiness: 100)
+        state.activePokemon = starter
+        state.allCaughtPokemon = [starter]
         state.hasChosenStarter = true
+        // 100W starter bonus already set in GameState.default
     }
 
     func resetForNewStarter() {
-        state.hasChosenStarter = false
+        state = .default
     }
 
     func increaseHappiness(by amount: Int = 1) {
         state.activePokemon.happiness = min(255, state.activePokemon.happiness + amount)
+        syncActivePokemonInCollection()
     }
 
     // MARK: - Persistence
@@ -128,13 +217,30 @@ final class GameStateManager: ObservableObject {
         guard let data = try? JSONEncoder().encode(state) else { return }
         UserDefaults.standard.set(data, forKey: stateKey)
     }
+
+    // MARK: - Private helpers
+
+    /// Keep the copy of activePokemon in allCaughtPokemon in sync.
+    private func syncActivePokemonInCollection() {
+        if let i = state.allCaughtPokemon.firstIndex(where: { $0.id == state.activePokemon.id }) {
+            state.allCaughtPokemon[i] = state.activePokemon
+        }
+    }
+
+    /// Check if the active pokemon qualifies for a level-based evolution after gaining XP/levels.
+    private func checkLevelEvolution() {
+        guard state.activePokemon.canEvolveByLevel(),
+              let evo = state.activePokemon.species.evolution,
+              case .level = evo.condition else { return }
+        pendingEvolution = (from: state.activePokemon.species, to: evo.into)
+    }
 }
 
 // MARK: - Convenience accessors
 
 extension GameStateManager {
     var activePokemon: WalkerPokemon { state.activePokemon }
-    var currentRoute: Route          { state.currentRoute }
-    var sessionWatts: Int            { state.sessionWatts }
+    var currentRoad: Road            { state.currentRoad }
+    var currentWatts: Int            { state.currentWatts }
     var sessionSteps: Int            { state.sessionSteps }
 }

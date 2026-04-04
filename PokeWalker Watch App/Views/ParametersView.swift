@@ -5,12 +5,15 @@ struct ParametersView: View {
     @EnvironmentObject var gsm: GameStateManager
     let onBack: () -> Void
     @State private var confirming = false
+    @State private var showRoadSelect = false
 
     var body: some View {
         ZStack {
             Color.lcdBg.ignoresSafeArea()
 
-            if confirming {
+            if showRoadSelect {
+                RouteSelectView(onBack: { showRoadSelect = false })
+            } else if confirming {
                 confirmView
             } else {
                 mainView
@@ -33,6 +36,26 @@ struct ParametersView: View {
                 .frame(height: 1)
 
             Spacer()
+
+            Button {
+                showRoadSelect = true
+            } label: {
+                HStack(spacing: 8) {
+                    Image("UI/menu_radar")
+                        .interpolation(.none)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
+                        .blendMode(.multiply)
+                    Text("CHANGE ROAD")
+                        .pixelFont(size: 7)
+                        .foregroundColor(.lcdInk)
+                }
+            }
+            .buttonStyle(.plain)
+
+            Spacer()
+                .frame(height: 12)
 
             Button {
                 confirming = true

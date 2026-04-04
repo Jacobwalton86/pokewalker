@@ -6,7 +6,6 @@ private enum DowsingPhase {
     case hint(direction: HintDirection)
     case found(Item)
     case empty
-    case bagFull
 }
 
 enum HintDirection: CaseIterable {
@@ -58,9 +57,6 @@ struct DowsingView: View {
 
             case .empty:
                 emptyView
-
-            case .bagFull:
-                bagFullView
             }
         }
         .onAppear { startDowsing() }
@@ -87,7 +83,7 @@ struct DowsingView: View {
                 gsm.addItemToBag(item)
                 onBack()
             }
-        case .empty, .bagFull:
+        case .empty:
             onBack()
         case .searching:
             break
@@ -221,15 +217,12 @@ struct DowsingView: View {
     // MARK: - Dowsing logic
 
     private func startDowsing() {
-        guard gsm.state.bag.count < 3 else {
-            phase = .bagFull
-            return
-        }
-        gsm.recordDowsingUse()
+        gsm.spendDowsingWatts()
         attemptsLeft = 1
 
+        // 50% chance to find something; use weighted item pool
         if Double.random(in: 0..<1) < 0.5 {
-            pendingItem = gsm.currentRoute.itemPool.randomElement()
+            pendingItem = RoadItemDrop.roll(from: gsm.currentRoad.itemPool)
         }
 
         Task {

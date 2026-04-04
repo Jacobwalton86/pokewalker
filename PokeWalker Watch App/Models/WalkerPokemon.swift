@@ -52,4 +52,29 @@ struct WalkerPokemon: Codable, Identifiable, Equatable {
         default:        return 0.75
         }
     }
+
+    // MARK: - Evolution helpers
+
+    /// True if this pokemon can evolve by reaching its current level.
+    func canEvolveByLevel() -> Bool {
+        guard let evo = species.evolution, case .level(let lvl) = evo.condition else { return false }
+        return level >= lvl
+    }
+
+    /// Returns the possible evolutions when using the given item.
+    /// Returns a single-element array for normal stone/cable evolutions,
+    /// a three-element array for Eevee, or empty if the item doesn't apply.
+    func possibleEvolutionsWithItem(_ item: Item) -> [PokemonSpecies] {
+        if species == .eevee {
+            return species.eeveeEvolutions
+                .filter { $0.stone == item }
+                .map { $0.into }
+        }
+        if let evo = species.evolution,
+           case .item(let required) = evo.condition,
+           required == item {
+            return [evo.into]
+        }
+        return []
+    }
 }

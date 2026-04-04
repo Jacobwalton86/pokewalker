@@ -36,31 +36,13 @@ struct StatusView: View {
 
                     divider
                     statRow("STEPS TODAY",    value: "\(gsm.state.sessionSteps)")
-                    statRow("WATTS TODAY",    value: "\(gsm.state.sessionWatts)W")
-                    statRow("CAUGHT",         value: "\(gsm.state.sessionCatches)/3")
-                    statRow("ITEMS FOUND",    value: "\(gsm.state.bag.count)/3")
+                    statRow("CURRENT WATTS",  value: "\(gsm.state.currentWatts)W")
+                    statRow("POKEMON CAUGHT", value: "\(gsm.state.allCaughtPokemon.count)")
+                    statRow("ITEMS IN BAG",   value: "\(gsm.state.bag.count)")
 
                     divider
                     statRow("TOTAL WATTS",    value: "\(gsm.state.totalWatts)W")
                     statRow("LIFETIME STEPS", value: "\(gsm.state.lifetimeSteps)")
-
-                    if !gsm.state.capturedThisSession.isEmpty {
-                        divider
-                        Text("CAUGHT TODAY")
-                            .pixelFont(size: 6)
-                            .foregroundColor(.lcdDim)
-                        ForEach(gsm.state.capturedThisSession) { poke in
-                            HStack {
-                                Text("• \(poke.species.displayName.uppercased())")
-                                    .pixelFont(size: 6)
-                                    .foregroundColor(.lcdInk)
-                                Spacer()
-                                Text("Lv\(poke.level)")
-                                    .pixelFont(size: 6)
-                                    .foregroundColor(.lcdDim)
-                            }
-                        }
-                    }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)

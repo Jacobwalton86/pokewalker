@@ -3,7 +3,7 @@ import SwiftUI
 struct StarterSelectView: View {
 
     @EnvironmentObject var gsm: GameStateManager
-    @State private var selected: PokemonSpecies = .pikachu
+    @State private var selected: PokemonSpecies = .bulbasaur
 
     var body: some View {
         GeometryReader { geo in
