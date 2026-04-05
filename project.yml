@@ -8,7 +8,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
-    DEVELOPMENT_TEAM: ""   # ← fill in your Apple team ID
+    DEVELOPMENT_TEAM: "QNP2RS4HA7" # Personal Team, for code signing on physical devices
 
 targets:
   "PokeWalker Watch App":
