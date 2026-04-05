@@ -1,9 +1,13 @@
 import SwiftUI
+import WatchKit
 
 struct StarterSelectView: View {
 
     @EnvironmentObject var gsm: GameStateManager
-    @State private var selected: PokemonSpecies = .bulbasaur
+
+    @State private var selectedIndex: Int = 0
+
+    private let starters = PokemonSpecies.starterChoices
 
     var body: some View {
         GeometryReader { geo in
@@ -41,24 +45,19 @@ struct StarterSelectView: View {
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
 
-                // ── LAYER 2: GO button ────────────────────────────────────
+                // ── LAYER 2: Buttons ──────────────────────────────────────
                 VStack(spacing: 0) {
                     Spacer()
-                    Button {
-                        gsm.completeStarterSelection(species: selected)
-                    } label: {
-                        Text("GO!")
-                            .pixelFont(size: 9)
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 28)
-                            .padding(.vertical, 9)
-                            .background(Capsule().fill(Color.pokeRed))
-                            .overlay(
-                                Capsule().strokeBorder(Color.black.opacity(0.2), lineWidth: 1)
-                            )
+                    HStack(spacing: 0) {
+                        Spacer()
+                        PokéButton(symbol: "◀", size: 36) { cycle(-1) }
+                        Spacer()
+                        PokéButton(symbol: nil, size: 40) { confirm() }
+                        Spacer()
+                        PokéButton(symbol: "▶", size: 36) { cycle(1) }
+                        Spacer()
                     }
-                    .buttonStyle(.plain)
-                    .frame(height: buttonsH)
+                    .frame(width: geo.size.width, height: buttonsH)
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
             }
@@ -72,6 +71,9 @@ struct StarterSelectView: View {
     private func lcdContent(lcdInnerH: CGFloat) -> some View {
         let titleH: CGFloat = 20
         let tabH = lcdInnerH - titleH
+        let textDotsH: CGFloat = 24   // ~10pt name + 4pt dots + spacing
+        let spriteH = (tabH - textDotsH) * 0.90
+        let spriteW = spriteH * SpriteConstants.aspectRatio
 
         VStack(spacing: 0) {
             // Title row
@@ -83,21 +85,42 @@ struct StarterSelectView: View {
             }
             .frame(height: titleH)
 
-            // Pokemon carousel
-            TabView(selection: $selected) {
-                ForEach(PokemonSpecies.starterChoices) { species in
-                    VStack(spacing: 4) {
-                        AnimatedSpriteView(species: species, width: 64, height: 52)
-                        Text(species.displayName.uppercased())
-                            .pixelFont(size: 7)
-                            .foregroundColor(.lcdInk)
-                    }
-                    .tag(species)
-                }
+            // Crown-driven starter picker
+            CrownSelector(count: starters.count, selectedIndex: $selectedIndex) {
+                starterDisplay(spriteW: spriteW, spriteH: spriteH)
             }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .background(Color.lcdBg)
             .frame(height: tabH)
         }
+    }
+
+    private func starterDisplay(spriteW: CGFloat, spriteH: CGFloat) -> some View {
+        let species = starters[selectedIndex]
+        return VStack(spacing: 4) {
+            AnimatedSpriteView(species: species, width: spriteW, height: spriteH)
+            Text(species.displayName.uppercased())
+                .pixelFont(size: 7)
+                .foregroundColor(.lcdInk)
+            HStack(spacing: 4) {
+                ForEach(0..<starters.count, id: \.self) { i in
+                    Circle()
+                        .fill(i == selectedIndex ? Color.lcdInk : Color.lcdDim.opacity(0.4))
+                        .frame(width: 4, height: 4)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.lcdBg)
+    }
+
+    // MARK: - Actions
+
+    private func cycle(_ direction: Int) {
+        WKInterfaceDevice.current().play(.click)
+        selectedIndex = (selectedIndex + direction + starters.count) % starters.count
+    }
+
+    private func confirm() {
+        WKInterfaceDevice.current().play(.success)
+        gsm.completeStarterSelection(species: starters[selectedIndex])
     }
 }

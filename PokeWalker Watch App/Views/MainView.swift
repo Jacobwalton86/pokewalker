@@ -127,9 +127,9 @@ struct MainView: View {
                 screen = .menu(selection: 6)
             case .menu(let s):
                 screen = s > 1 ? .menu(selection: s - 1) : .walking
-            case .radar, .dowsing, .team:
+            case .radar, .dowsing, .team, .parameters:
                 pendingButton = .left
-            case .status, .bag, .parameters:
+            case .status, .bag:
                 screen = .menu(selection: lastMenuSelection)
             case .evolutionCutscene, .eeveeChoice:
                 pendingButton = .left
@@ -145,11 +145,9 @@ struct MainView: View {
                 screen = .menu(selection: 3)
             case .menu(let s):
                 executeMenuSelection(s)
-            case .radar, .dowsing:
+            case .radar, .dowsing, .team, .parameters:
                 pendingButton = .center
-            case .team:
-                pendingButton = .center
-            case .status, .bag, .parameters:
+            case .status, .bag:
                 screen = .walking
             case .evolutionCutscene, .eeveeChoice:
                 pendingButton = .center
@@ -242,7 +240,7 @@ struct MainView: View {
             .transition(.opacity)
 
         case .parameters:
-            ParametersView(onBack: { goTo(.walking) })
+            ParametersView(onBack: { goTo(.menu(selection: lastMenuSelection)) }, onWalking: { goTo(.walking) }, buttonEvent: $pendingButton)
                 .transition(.opacity)
 
         case .evolutionCutscene(let from, let to):
