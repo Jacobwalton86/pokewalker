@@ -37,7 +37,7 @@ struct DowsingView: View {
     @Binding var buttonEvent: GameButton?
 
     @State private var phase: DowsingPhase = .searching
-    @State private var attemptsLeft: Int = 2
+    @State private var attemptsLeft: Int = 1
     @State private var pendingItem: Item? = nil
     @State private var pulsing: Bool = false
 
@@ -144,20 +144,14 @@ struct DowsingView: View {
                 Text("BACK")
                     .foregroundColor(.lcdDim)
                     .frame(maxWidth: .infinity)
-                if attemptsLeft > 0 {
-                    Text("SEARCH")
-                        .foregroundColor(.walkerAccent)
-                        .frame(maxWidth: .infinity)
-                } else {
-                    Text("BACK")
-                        .foregroundColor(.lcdDim)
-                        .frame(maxWidth: .infinity)
-                }
+                Text(attemptsLeft > 0 ? "SEARCH" : "BACK")
+                    .foregroundColor(attemptsLeft > 0 ? .walkerAccent : .lcdDim)
+                    .frame(maxWidth: .infinity)
                 Text("BACK")
                     .foregroundColor(.lcdDim)
                     .frame(maxWidth: .infinity)
             }
-            .font(.custom("PressStart2P-Regular", size: 5))
+            .pixelFont(size: 5)
             .padding(.vertical, 6)
             .background(Color.lcdDateBg)
         }
@@ -180,35 +174,7 @@ struct DowsingView: View {
                 .fill(Color.lcdLine)
                 .frame(height: 1)
             Text("PRESS ANY BUTTON")
-                .font(.custom("PressStart2P-Regular", size: 5))
-                .foregroundColor(.lcdDim)
-                .padding(.vertical, 6)
-                .frame(maxWidth: .infinity)
-                .background(Color.lcdDateBg)
-        }
-    }
-
-    private var bagFullView: some View {
-        VStack(spacing: 0) {
-            Spacer()
-            Image(systemName: "bag.fill")
-                .font(.system(size: 28))
-                .foregroundColor(.lcdDim)
-            Text("BAG FULL!")
-                .pixelFont(size: 9)
-                .foregroundColor(.red)
-                .padding(.top, 6)
-            Text("Max 3 items")
-                .pixelFont(size: 6)
-                .foregroundColor(.lcdDim)
-                .padding(.top, 4)
-            Spacer()
-
-            Rectangle()
-                .fill(Color.lcdLine)
-                .frame(height: 1)
-            Text("PRESS ANY BUTTON")
-                .font(.custom("PressStart2P-Regular", size: 5))
+                .pixelFont(size: 5)
                 .foregroundColor(.lcdDim)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity)
@@ -220,10 +186,9 @@ struct DowsingView: View {
 
     private func startDowsing() {
         gsm.spendDowsingWatts()
-        attemptsLeft = 1
+        attemptsLeft = GameConstants.dowsingMaxAttempts
 
-        // 50% chance to find something; use weighted item pool
-        if Double.random(in: 0..<1) < 0.5 {
+        if Double.random(in: 0..<1) < GameConstants.dowsingFindChance {
             pendingItem = RoadItemDrop.roll(from: gsm.currentRoad.itemPool)
         }
 

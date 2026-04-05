@@ -30,9 +30,9 @@ struct Road: Codable, Identifiable, Equatable {
     /// Legendary encounters are handled separately via `legendarySpecies`.
     func availableEncounters(sessionSteps: Int) -> [RoadEncounter] {
         switch sessionSteps {
-        case ..<1000:
+        case ..<GameConstants.stepTierCommon:
             return encounters.filter { $0.rarity == .veryCommon }
-        case ..<5000:
+        case ..<GameConstants.stepTierRare:
             return encounters.filter { $0.rarity == .veryCommon || $0.rarity == .common }
         default:
             return encounters.filter { $0.rarity != .legendary }

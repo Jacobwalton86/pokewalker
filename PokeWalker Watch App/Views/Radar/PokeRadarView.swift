@@ -145,17 +145,17 @@ struct PokeRadarView: View {
     // MARK: - Battle logic
 
     private func startRadar() {
-        gsm.spendWatts(10)
+        gsm.spendWatts(GameConstants.radarCost)
 
         let road = gsm.currentRoad
         let steps = gsm.sessionSteps
         var pool = road.availableEncounters(sessionSteps: steps)
 
-        // Legendary roll: 5% chance at 10 000+ daily steps if uncaught
-        if steps >= 10_000,
+        // Legendary roll: uncaught only, requires threshold daily steps, low probability
+        if steps >= GameConstants.legendaryStepThreshold,
            let legendary = road.legendarySpecies,
            !gsm.state.caughtLegendaries.contains(legendary.rawValue),
-           Int.random(in: 0..<20) == 0 {
+           Int.random(in: 0..<GameConstants.legendaryRollDenominator) == 0 {
             pool = [RoadEncounter(species: legendary, rarity: .legendary)]
         }
 
@@ -168,7 +168,7 @@ struct PokeRadarView: View {
             level: max(1, gsm.activePokemon.level - 2 + Int.random(in: 0...4))
         )
         wildPokemon = wild
-        wildHP = 4
+        wildHP = GameConstants.wildInitialHP
 
         Task {
             try? await Task.sleep(for: .seconds(0.5))

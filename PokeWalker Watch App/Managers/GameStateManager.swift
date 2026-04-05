@@ -12,6 +12,7 @@ enum UseItemResult {
     case notApplicable
 }
 
+@MainActor
 final class GameStateManager: ObservableObject {
 
     @Published var state: GameState {
@@ -22,7 +23,7 @@ final class GameStateManager: ObservableObject {
     @Published var pendingEvolution: (from: PokemonSpecies, to: PokemonSpecies)? = nil
 
     private let stateKey = "gameState_v2"
-    private var saveWorkItem: DispatchWorkItem?
+    private var saveTask: Task<Void, Never>?
 
     // MARK: - Init
 
@@ -56,7 +57,7 @@ final class GameStateManager: ObservableObject {
 
         let addedSteps = max(0, steps - state.sessionSteps)
         let totalStepsForWatts = state.lifetimeSteps + addedSteps
-        let newTotalWatts = Int(Double(totalStepsForWatts / 20) * state.activePokemon.wattModifier)
+        let newTotalWatts = Int(Double(totalStepsForWatts / GameConstants.stepsPerWatt) * state.activePokemon.wattModifier)
         let addedWatts = max(0, newTotalWatts - state.totalWatts)
 
         state.sessionSteps = steps
@@ -94,7 +95,7 @@ final class GameStateManager: ObservableObject {
     // MARK: - Dowsing
 
     func spendDowsingWatts() {
-        spendWatts(3)
+        spendWatts(GameConstants.dowsingCost)
     }
 
     func addItemToBag(_ item: Item) {
@@ -136,7 +137,7 @@ final class GameStateManager: ObservableObject {
 
         case .levelUp:
             state.bag.remove(at: index)
-            if state.activePokemon.level < 100 {
+            if state.activePokemon.level < GameConstants.maxLevel {
                 state.activePokemon.level += 1
                 state.activePokemon.exp = PokemonSpecies.expForLevel(state.activePokemon.level)
             }
@@ -200,11 +201,11 @@ final class GameStateManager: ObservableObject {
     // MARK: - Starter
 
     func completeStarterSelection(species: PokemonSpecies) {
-        let starter = WalkerPokemon(species: species, level: 5, happiness: 100)
+        let starter = WalkerPokemon(species: species, level: GameConstants.starterLevel, happiness: GameConstants.starterHappiness)
         state.activePokemon = starter
         state.allCaughtPokemon = [starter]
         state.hasChosenStarter = true
-        // 100W starter bonus already set in GameState.default
+        // Starter bonus watts already set in GameState.default
     }
 
     func resetForNewStarter() {
@@ -212,17 +213,19 @@ final class GameStateManager: ObservableObject {
     }
 
     func increaseHappiness(by amount: Int = 1) {
-        state.activePokemon.happiness = min(255, state.activePokemon.happiness + amount)
+        state.activePokemon.happiness = min(GameConstants.maxHappiness, state.activePokemon.happiness + amount)
         syncActivePokemonInCollection()
     }
 
     // MARK: - Persistence
 
     private func scheduleSave() {
-        saveWorkItem?.cancel()
-        let item = DispatchWorkItem { [weak self] in self?.save() }
-        saveWorkItem = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: item)
+        saveTask?.cancel()
+        saveTask = Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            save()
+        }
     }
 
     func save() {

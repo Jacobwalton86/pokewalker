@@ -44,27 +44,27 @@ struct BattleEngine {
     static func catchProbability(wildHP: Int, rarity: Rarity) -> Double {
         let base: Double
         switch wildHP {
-        case 1:     base = 0.90
-        case 2:     base = 0.65
-        case 3:     base = 0.40
-        default:    base = 0.20   // 4 or above
+        case 1:  base = BattleConstants.catchProbHP1
+        case 2:  base = BattleConstants.catchProbHP2
+        case 3:  base = BattleConstants.catchProbHP3
+        default: base = BattleConstants.catchProbHP4
         }
         let modifier: Double
         switch rarity {
-        case .rare, .legendary: modifier = 0.3
-        case .common:           modifier = 1.0
-        case .veryCommon:       modifier = 1.5
+        case .rare, .legendary: modifier = BattleConstants.catchModifierRare
+        case .common:           modifier = BattleConstants.catchModifierCommon
+        case .veryCommon:       modifier = BattleConstants.catchModifierVeryCommon
         }
-        return min(base * modifier, 0.95)
+        return min(base * modifier, BattleConstants.catchProbabilityCap)
     }
 
     /// Roll a wild Pokémon action (attack 40%, dodge 30%, run 30%).
     static func rollWildAction() -> WildAction {
         let roll = Double.random(in: 0..<1)
         switch roll {
-        case 0..<0.40: return .attack
-        case 0.40..<0.70: return .dodge
-        default:          return .run
+        case 0..<BattleConstants.wildAttackThreshold:                              return .attack
+        case BattleConstants.wildAttackThreshold..<BattleConstants.wildDodgeThreshold: return .dodge
+        default:                                                                    return .run
         }
     }
 
@@ -89,7 +89,7 @@ struct BattleEngine {
 
         switch action {
         case .attack:
-            let isCrit = Double.random(in: 0..<1) < 0.15
+            let isCrit = Double.random(in: 0..<1) < BattleConstants.criticalHitChance
             switch wildResponse {
             case .attack:
                 // Both attack simultaneously — player deals 1 (or 2 crit), wild deals 1 to player

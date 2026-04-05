@@ -34,17 +34,23 @@ struct EvolutionView: View {
                 ZStack {
                     switch phase {
                     case .showOld:
-                        PixelSpriteView(imageName: fromSpecies.spriteName, width: 56, height: 48)
+                        PixelSpriteView(imageName: fromSpecies.spriteName,
+                                        width: SpriteConstants.standardWidth,
+                                        height: SpriteConstants.standardHeight)
                             .transition(.opacity)
                     case .flashing:
                         Color.lcdBg
-                            .frame(width: 56, height: 48)
+                            .frame(width: SpriteConstants.standardWidth,
+                                   height: SpriteConstants.standardHeight)
                     case .showNew:
-                        PixelSpriteView(imageName: toSpecies.spriteName, width: 56, height: 48)
+                        PixelSpriteView(imageName: toSpecies.spriteName,
+                                        width: SpriteConstants.standardWidth,
+                                        height: SpriteConstants.standardHeight)
                             .transition(.opacity)
                     }
                 }
-                .frame(width: 56, height: 48)
+                .frame(width: SpriteConstants.standardWidth,
+                       height: SpriteConstants.standardHeight)
 
                 if phase == .showNew {
                     VStack(spacing: 2) {
@@ -79,18 +85,16 @@ struct EvolutionView: View {
     }
 
     private func startAnimation() {
-        // Show old sprite briefly, then flash, then show new
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+        // Show old sprite briefly, then triple-flash, then reveal new sprite
+        Task {
+            try? await Task.sleep(for: .seconds(1.0))
             withAnimation(.easeInOut(duration: 0.15)) { phase = .flashing }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                withAnimation(.easeInOut(duration: 0.15)) { phase = .flashing }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                    withAnimation(.easeInOut(duration: 0.15)) { phase = .flashing }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
-                        withAnimation(.easeIn(duration: 0.3)) { phase = .showNew }
-                    }
-                }
-            }
+            try? await Task.sleep(for: .milliseconds(150))
+            withAnimation(.easeInOut(duration: 0.15)) { phase = .flashing }
+            try? await Task.sleep(for: .milliseconds(150))
+            withAnimation(.easeInOut(duration: 0.15)) { phase = .flashing }
+            try? await Task.sleep(for: .milliseconds(150))
+            withAnimation(.easeIn(duration: 0.3)) { phase = .showNew }
         }
     }
 }
@@ -120,7 +124,9 @@ struct EeveeChoiceView: View {
                 if !options.isEmpty {
                     let chosen = options[selectedIndex]
 
-                    PixelSpriteView(imageName: chosen.spriteName, width: 48, height: 40)
+                    PixelSpriteView(imageName: chosen.spriteName,
+                                    width: SpriteConstants.smallWidth,
+                                    height: SpriteConstants.smallHeight)
 
                     Text(chosen.displayName.uppercased())
                         .pixelFont(size: 8)
