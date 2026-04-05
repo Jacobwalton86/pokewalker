@@ -38,11 +38,11 @@ struct GameState: Codable {
     }
 
     var canUseRadar: Bool {
-        currentWatts >= 10
+        currentWatts >= GameConstants.radarCost
     }
 
     var canUseDowsing: Bool {
-        currentWatts >= 3
+        currentWatts >= GameConstants.dowsingCost
     }
 
     // MARK: - Default state
@@ -53,7 +53,7 @@ struct GameState: Codable {
             currentRoadID: Road.viridianForest.id,
             totalWatts: 0,
             lifetimeSteps: 0,
-            currentWatts: 100,           // 100W starter bonus
+            currentWatts: GameConstants.starterWatts,
             sessionSteps: 0,
             lastSessionDate: Calendar.current.startOfDay(for: Date()),
             allCaughtPokemon: [],

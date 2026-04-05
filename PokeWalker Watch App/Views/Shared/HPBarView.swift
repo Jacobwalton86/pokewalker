@@ -3,8 +3,8 @@ import SwiftUI
 /// 4-segment HP bar used in battles.
 struct HPBarView: View {
 
-    let current: Int    // 0–4
-    let max: Int = 4
+    let current: Int    // 0–BattleConstants.maxHP
+    let max: Int = BattleConstants.maxHP
     var segmentWidth: CGFloat = 16
     var segmentHeight: CGFloat = 10
 

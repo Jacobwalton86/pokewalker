@@ -1,44 +1,143 @@
-# pokewalker
-Architecture overview
+# PokeWalker
 
-The app is a pure SwiftUI watchOS app with a clear layered structure:
+An Apple Watch app that recreates the Pokéwalker experience from Pokémon HeartGold/SoulSilver. Walk to earn Watts, encounter wild Pokémon, find items, and evolve your team — all from your wrist.
 
-Data layer (Models/)
+## Requirements
+
+- Xcode 26+
+- watchOS 26+ target device or simulator
+- Swift 6.0
+
+## Building
+
+The project uses [XcodeGen](https://github.com/yonaskolb/XcodeGen) to generate the `.xcodeproj` from `project.yml`.
+
+```bash
+brew install xcodegen
+xcodegen generate
+open PokeWalker.xcodeproj
+```
+
+Select the **PokeWalker Watch App** scheme and run on a watchOS simulator or device.
+
+## Project structure
+
+```
+PokeWalker Watch App/
+├── App/                  # @main entry point and root ContentView
+├── Models/               # Pure data layer — no SwiftUI imports
+├── Managers/             # Observable state + CoreMotion integration
+├── Views/                # Screen views, shared components, extensions
+│   ├── Radar/            # Battle encounter screens
+│   ├── Dowsing/          # Item-find screens
+│   └── Shared/           # Reusable UI components
+├── Extensions/           # Color palette and View style helpers
+├── Resources/            # PressStart2P pixel font
+└── Assets.xcassets/      # Sprites, menu icons, app icon
+```
+
+## Architecture
+
+### Data layer (`Models/`)
+
 | File | Role |
 |---|---|
-| Game​State​.swift | Plain Codable struct — the single source of truth for all persistent data (active pokemon, steps, watts, bag, captured team, etc.) |
-| Walker​Pokemon​.swift | A single pokemon with mutable level, hp, happiness, EXP |
-| Pokemon​Species​.swift | Immutable catalogue of all species (sprite names, stats, display names) |
-| Battle.swift | Pure logic — Battle​Engine (no state), Battle​Phase enum (all battle UI states), Player​Action/Wild​Action enums |
-| Route​.swift / Item.swift | Immutable catalogues with encounter pools and item lists |
+| `GameState.swift` | Single `Codable` struct — the sole source of truth for all persistent data |
+| `WalkerPokemon.swift` | A mutable Pokémon instance: level, EXP, happiness, species |
+| `PokemonSpecies.swift` | Immutable catalogue of all 151 Gen-1 species (Pokédex numbers, evolutions, sprites) |
+| `Battle.swift` | Pure stateless battle logic (`BattleEngine`) and phase/action enums |
+| `Route.swift` | 8 roads with encounter pools, item pools, and step-tier unlock rules |
+| `Item.swift` | 14 item types with effects and per-road loot tables |
 
-Rule: models never import SwiftUI and hold no view state.
+**Rule:** models never import SwiftUI and carry no view state.
 
-State manager (Managers/GameStateManager.swift)
-Game​State​Manager is an Observable​Object injected app-wide via .environment​Object(). It owns the Game​State struct, exposes mutating methods (record​Catch, spend​Watts, replace​Team​Member…), and auto-saves to User​Defaults after every change with a 2-second debounce. Pedometer​Manager feeds step counts into it via apply​Pedometer​Update.
+### State manager (`Managers/`)
 
-To add a new game action (e.g., "use item"): add a method here that mutates state, nothing else.
+`GameStateManager` is an `@MainActor ObservableObject` injected app-wide via `.environmentObject()`. It owns `GameState`, exposes mutating methods (`recordCatch`, `spendWatts`, `releasePokemon` …), and auto-saves to `UserDefaults` after every change with a 2-second debounced `Task`.
 
-Navigation (Views/MainView.swift)
-Main​View is the single root view. It owns:
-• screen: ​Walker​Screen — which screen is shown
-• pending​Button: ​Game​Button? — physical button events forwarded to child screens
+`PedometerManager` is also `@MainActor`. It wraps `CMPedometer` and publishes `sessionSteps`; the CoreMotion callbacks dispatch back to the main actor via `Task { @MainActor in … }`.
 
-The three Poké​Buttons at the bottom all call left​Button​Tapped() / center​Button​Tapped() / right​Button​Tapped(). These switch on screen and either change screen directly (simple navigation) or set pending​Button (forwarded to radar/dowsing/team via @​Binding).
+To add a new game action: add a `@MainActor` method to `GameStateManager` that mutates `state`.
 
-To add a new screen: add a case to Walker​Screen, add a case in lcd​Content, add button handling in the three *​Button​Tapped() functions.
+### Navigation (`Views/MainView.swift`)
 
-Screen views (Views/)
-Each screen is a self-contained View that receives:
-• @​Environment​Object var gsm: ​Game​State​Manager for data
-• let on​Back: () -> ​Void for back-navigation
-• @​Binding var button​Event: ​Game​Button? if it needs physical buttons (radar, team, dowsing)
+`MainView` is the single root view. It owns:
 
-Complex screens like Poke​Radar​View own their own local state machine (Battle​Phase) and pure logic flow entirely via async Task + with​Animation. There is no Combine, no view model class — just @​State and SwiftUI bindings.
+- `screen: WalkerScreen` — which screen is shown
+- `pendingButton: GameButton?` — physical button events forwarded to child screens
 
-To modify a screen's logic: the relevant view file is self-contained. Change handle​Button​Event for button behaviour, or the handle​*​Action methods for game logic.
+The three Pokémon-style buttons at the bottom call `leftButtonTapped()` / `centerButtonTapped()` / `rightButtonTapped()`. These switch on `screen` and either change screen directly or set `pendingButton` (forwarded to radar/dowsing/team via `@Binding`).
 
-Shared components (Views​/​Shared/, Extensions/)
-Pixel​Sprite​View, HPBar​View, Exp​Bar​View, Watt​Counter​View — small reusable building blocks. Color​+​Theme​.swift centralises all LCD palette colours. View+PixelStyle.swift adds .pixel​Font(size:) and .pixel​Art(width​:height:) helpers.
+To add a new screen: add a case to `WalkerScreen`, add a branch in `lcdContent`, and add button handling in the three `*ButtonTapped()` functions.
 
-To add a new colour or font helper: add it to the appropriate extension file and it's available everywhere.
+### Screen views (`Views/`)
+
+Each screen is a self-contained `View` that receives:
+
+- `@EnvironmentObject var gsm: GameStateManager` — for data
+- `let onBack: () -> Void` — for back-navigation
+- `@Binding var buttonEvent: GameButton?` — if it needs physical buttons (radar, team, dowsing)
+
+Complex screens like `PokeRadarView` own a local `BattlePhase` state machine and drive all logic via `async Task + withAnimation`. There is no separate view model — just `@State` and SwiftUI bindings.
+
+To modify a screen: the relevant view file is self-contained. Change `handleButtonEvent` for button behaviour, or the `handle*Action` methods for game logic.
+
+### Shared components (`Views/Shared/`, `Extensions/`)
+
+| Component | Purpose |
+|---|---|
+| `PixelSpriteView` | Renders sprite assets with `multiply` blend mode for the LCD look |
+| `AnimatedSpriteView` | Alternates between two walk-cycle frames at 2 fps |
+| `HPBarView` | 4-segment health bar used in battles |
+| `ExpBarView` | Thin EXP progress bar |
+| `WattCounterView` | Watt balance widget |
+| `Color+Theme.swift` | Full LCD palette + semantic colour tokens |
+| `View+PixelStyle.swift` | `.pixelFont(size:)` and `Image.pixelArt(width:height:)` helpers |
+
+To add a colour or font helper: add it to the appropriate extension file.
+
+## Game mechanics
+
+### Watts
+- Earned at a rate of 1 W per 20 steps, modified by active Pokémon happiness (×0.75–×1.25)
+- Spent on Radar (10 W) and Dowsing (3 W)
+- Cumulative lifetime Watts unlock higher roads
+
+### Pokémon Radar
+- Costs 10 W; rolls an encounter from the current road's pool
+- Pool expands with daily step count: 0–999 steps = very common only; 1 000–4 999 = + common; 5 000+ = + rare
+- Legendary: 5% chance at 10 000+ daily steps if that legendary is uncaught
+- Battle is turn-based: ◀ Attack | ● Throw Ball | ▶ Dodge
+
+### Dowsing
+- Costs 3 W; 50% chance to find an item from the road's loot table
+- Two-phase: first search reveals a compass hint, second reveals the item
+
+### Evolution
+- Level-based: triggers automatically on level-up (walking or XP items)
+- Item-based: use stones or Link Cable from the Team → Bag tab
+- Eevee shows a 3-way choice screen (Vaporeon / Jolteon / Flareon)
+
+### Roads
+8 roads unlock progressively by lifetime Watts. Each road has its own encounter pool, item loot table, and an optional legendary.
+
+| Road | Unlock | Legendary |
+|---|---|---|
+| Viridian Forest | 0 W | — |
+| Route 1 | 0 W | — |
+| Cerulean Cape | 0 W | Articuno |
+| Mt. Moon | 500 W | Mew |
+| Lavender Tower | 1 500 W | Zapdos |
+| Vermilion Docks | 3 000 W | Moltres |
+| Safari Zone | 6 000 W | — |
+| Victory Road | 10 000 W | Mewtwo |
+
+## Assets
+
+Sprites are not included in the repository. The app expects named image sets inside `Assets.xcassets/Sprites/` following the pattern `NNN_static`, `NNN_walk_0`, `NNN_walk_1` where `NNN` is the zero-padded Pokédex number (e.g. `001_static`). Without sprites the app compiles and runs but displays blank frames.
+
+The pixel font `PressStart2P-Regular.ttf` must be present in `Resources/Fonts/`.
+
+## Connection (not yet implemented)
+
+Menu slot 3 ("CONNECTION") is reserved for a future wireless feature and is currently disabled.

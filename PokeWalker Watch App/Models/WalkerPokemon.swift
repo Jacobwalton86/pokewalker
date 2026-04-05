@@ -32,7 +32,7 @@ struct WalkerPokemon: Codable, Identifiable, Equatable {
     @discardableResult
     mutating func applyExp(_ amount: Int) -> Bool {
         exp += amount
-        if exp >= expForNextLevel && level < 100 {
+        if exp >= expForNextLevel && level < GameConstants.maxLevel {
             level += 1
             // exp retains overflow naturally; expForCurrentLevel now equals old expForNextLevel
             return true
@@ -45,11 +45,11 @@ struct WalkerPokemon: Codable, Identifiable, Equatable {
     /// Extra watt yield modifier based on happiness (0.75–1.25×)
     var wattModifier: Double {
         switch happiness {
-        case 200...: return 1.25
-        case 150..<200: return 1.10
-        case 100..<150: return 1.0
-        case 50..<100:  return 0.90
-        default:        return 0.75
+        case GameConstants.happinessTierHigh...:                                    return 1.25
+        case GameConstants.happinessTierMedHigh..<GameConstants.happinessTierHigh:  return 1.10
+        case GameConstants.happinessTierMid..<GameConstants.happinessTierMedHigh:   return 1.00
+        case GameConstants.happinessTierLow..<GameConstants.happinessTierMid:       return 0.90
+        default:                                                                     return 0.75
         }
     }
 

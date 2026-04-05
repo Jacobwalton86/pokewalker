@@ -58,7 +58,7 @@ struct BattleResultView: View {
                 .fill(Color.lcdLine)
                 .frame(height: 1)
             Text("PRESS ANY BUTTON")
-                .font(.custom("PressStart2P-Regular", size: 5))
+                .pixelFont(size: 5)
                 .foregroundColor(.lcdDim)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity)

@@ -57,7 +57,7 @@ struct BattleHUDView: View {
                     .foregroundColor(.lcdDim)
                     .frame(maxWidth: .infinity)
             }
-            .font(.custom("PressStart2P-Regular", size: 5))
+            .pixelFont(size: 5)
             .padding(.vertical, 6)
             .background(Color.lcdDateBg)
         }
@@ -75,17 +75,17 @@ struct BattleHUDView: View {
         // Compute target offsets
         let pTarget: CGFloat
         switch lastPlayerAction {
-        case .attack: pTarget = -14   // lunge left toward wild
-        case .dodge:  pTarget =  14   // step right away from wild
-        default:      pTarget =   0
+        case .attack: pTarget = BattleConstants.playerAttackOffset
+        case .dodge:  pTarget = BattleConstants.playerDodgeOffset
+        default:      pTarget = 0
         }
 
         let wTarget: CGFloat
         switch lastWildAction {
-        case .attack: wTarget =  12   // lunge right toward player
-        case .dodge:  wTarget = -10   // step left, evading
-        case .run:    wTarget = -14   // flee left
-        default:      wTarget =   0
+        case .attack: wTarget = BattleConstants.wildAttackOffset
+        case .dodge:  wTarget = BattleConstants.wildDodgeOffset
+        case .run:    wTarget = BattleConstants.wildRunOffset
+        default:      wTarget = 0
         }
 
         // Phase 1 – player action

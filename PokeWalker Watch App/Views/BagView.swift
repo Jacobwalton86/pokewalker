@@ -15,7 +15,7 @@ struct BagView: View {
                     .foregroundColor(.lcdInk)
                     .padding(.top, 6)
 
-                Text("\(gsm.state.bag.count)/3 ITEMS")
+                Text("\(gsm.state.bag.count) ITEMS")
                     .pixelFont(size: 6)
                     .foregroundColor(.lcdDim)
 
@@ -26,14 +26,14 @@ struct BagView: View {
                         .foregroundColor(.lcdDim.opacity(0.6))
                     Spacer()
                 } else {
-                    List(gsm.state.bag.indices, id: \.self) { index in
+                    List(gsm.state.bag, id: \.id) { item in
                         HStack {
                             Image("UI/item_sprite")
                                 .interpolation(.none)
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 14, height: 14)
-                            Text(gsm.state.bag[index].displayName.uppercased())
+                            Text(item.displayName.uppercased())
                                 .pixelFont(size: 6)
                                 .foregroundColor(.lcdInk)
                         }

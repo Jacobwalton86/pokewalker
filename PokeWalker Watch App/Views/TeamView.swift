@@ -122,7 +122,7 @@ struct TeamView: View {
     private var tabHeader: some View {
         HStack(spacing: 0) {
             Text(tab == .bag ? "<" : " ")
-                .font(.custom("PressStart2P-Regular", size: 6))
+                .pixelFont(size: 6)
                 .foregroundColor(.lcdInk)
                 .frame(width: 14)
             Spacer()
@@ -131,7 +131,7 @@ struct TeamView: View {
                 .foregroundColor(.lcdInk)
             Spacer()
             Text(tab == .team ? ">" : " ")
-                .font(.custom("PressStart2P-Regular", size: 6))
+                .pixelFont(size: 6)
                 .foregroundColor(.lcdInk)
                 .frame(width: 14)
         }
@@ -161,12 +161,12 @@ struct TeamView: View {
     private func teamRow(pokemon: WalkerPokemon, isSelected: Bool) -> some View {
         HStack(spacing: 6) {
             Text(pokemon.id == gsm.state.activePokemon.id ? ">" : " ")
-                .font(.custom("PressStart2P-Regular", size: 6))
+                .pixelFont(size: 6)
                 .foregroundColor(.lcdInk)
                 .frame(width: 8)
 
             PixelSpriteView(imageName: pokemon.species.spriteName)
-                .frame(width: 20, height: 18)
+                .frame(width: SpriteConstants.tinyWidth, height: SpriteConstants.tinyHeight)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 3) {
@@ -175,7 +175,7 @@ struct TeamView: View {
                         .foregroundColor(isSelected ? .lcdInk : .lcdDim)
                     if pokemon.species.isLegendary {
                         Text("*")
-                            .font(.custom("PressStart2P-Regular", size: 5))
+                            .pixelFont(size: 5)
                             .foregroundColor(.walkerRare)
                     }
                 }
@@ -415,8 +415,9 @@ struct TeamView: View {
 
     private func showStatus(_ msg: String) {
         statusMessage = msg
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            if self.statusMessage == msg { self.statusMessage = nil }
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if statusMessage == msg { statusMessage = nil }
         }
     }
 }

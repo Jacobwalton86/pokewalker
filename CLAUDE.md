@@ -1,0 +1,92 @@
+# CLAUDE.md — PokeWalker
+
+## What this project is
+
+A watchOS-only SwiftUI app that emulates the Pokéwalker pedometer device from Pokémon HeartGold/SoulSilver. Walk → earn Watts → battle wild Pokémon → find items → evolve your team. There is no iOS companion app.
+
+## Build
+
+```bash
+# Regenerate the Xcode project (required after editing project.yml)
+xcodegen generate
+
+# Build for simulator
+xcodebuild -scheme "PokeWalker Watch App" \
+  -destination "platform=watchOS Simulator,id=8B9C9950-5B5F-40B7-83A7-813676D06874" \
+  build 2>&1 | tail -5
+```
+
+Swift version: **6.0** (strict concurrency enabled). Xcode 26+, watchOS 26+ deployment target.
+
+## Key architecture rules
+
+1. **Models never import SwiftUI.** `GameState`, `WalkerPokemon`, `PokemonSpecies`, `Battle`, `Route`, `Item` are pure data — no view coupling.
+
+2. **All state mutations go through `GameStateManager`.** It is `@MainActor` and `ObservableObject`. Add a method here to change game state; never mutate `gsm.state` directly from a view.
+
+3. **`PedometerManager` is also `@MainActor`.** CoreMotion callbacks dispatch to the main actor via `Task { @MainActor in … }` — never with `DispatchQueue.main`.
+
+4. **No `DispatchQueue` anywhere.** The codebase uses Swift Concurrency throughout. Use `Task { … }` + `await Task.sleep(for: …)` for delayed work.
+
+5. **Pixel font helper.** Use `.pixelFont(size:)` (defined in `View+PixelStyle.swift`) instead of `.font(.custom("PressStart2P-Regular", size:))`.
+
+6. **Colour palette.** All colours live in `Color+Theme.swift`. Use semantic tokens (`walkerAccent`, `lcdInk`, `lcdBg` …) rather than hardcoded values.
+
+## Navigation model
+
+`MainView` owns `screen: WalkerScreen` and routes all button presses. Physical buttons are forwarded to active screens via `@Binding var buttonEvent: GameButton?`. To add a screen:
+
+1. Add a case to `WalkerScreen` in `MainView.swift`
+2. Add a branch in `lcdContent(lcdInnerH:screenW:)`
+3. Handle the three button methods (`leftButtonTapped`, `centerButtonTapped`, `rightButtonTapped`)
+
+## Adding a new game action
+
+1. Add a `func` to `GameStateManager` that mutates `state`
+2. Call it from the relevant view
+3. Save is automatic (debounced 2 s `Task`)
+
+## Assets (not in repo)
+
+Sprites live in `Assets.xcassets/Sprites/`. Naming pattern: `NNN_static`, `NNN_walk_0`, `NNN_walk_1` (zero-padded Pokédex number). App compiles without them but sprites appear blank. The pixel font `PressStart2P-Regular.ttf` must be in `Resources/Fonts/`.
+
+## What is NOT implemented
+
+- Menu slot 3 ("CONNECTION") is reserved/disabled
+- No test targets exist
+- No companion iOS app
+
+## Constants
+
+All semantic values live in `Constants.swift` — three namespaces:
+
+| Namespace | What it covers |
+|---|---|
+| `GameConstants` | Watt costs, step thresholds, happiness tiers, level cap, starter values, dowsing odds |
+| `BattleConstants` | HP segments, hit probabilities, wild-action weights, catch probabilities, animation offsets |
+| `SpriteConstants` | Sprite aspect ratio, standard/small/tiny fixed dimensions |
+
+**Rule:** if a number has a name in the game design (watt cost, happiness threshold, etc.) it belongs in `Constants.swift`. Pure layout values (padding, corner radius, divider thickness) stay inline — naming them adds noise without clarity.
+
+## Responsive sprite sizing
+
+`SpriteConstants` stores **fixed pixel dimensions** calibrated for the smallest supported Apple Watch face (~136 pt wide, 38 mm). They work on all current sizes but will appear proportionally smaller on the Ultra.
+
+The **correct pattern** for new screens that show sprites is to size them from a `GeometryReader` instead:
+
+```swift
+GeometryReader { geo in
+    let spriteW = geo.size.width * 0.55
+    let spriteH = spriteW / SpriteConstants.aspectRatio
+    PixelSpriteView(imageName: species.spriteName, width: spriteW, height: spriteH)
+}
+```
+
+The main walking screen already follows this pattern. Use fixed `SpriteConstants` sizes only in compact list rows (`tinyWidth/tinyHeight`) or when a proportional layout isn't practical.
+
+## Common pitfalls
+
+- **Don't capture `self` in a background closure and update `@Published` properties directly.** Always hop to `@MainActor` via `Task { @MainActor in … }`.
+- **`BattlePhase` is a local state machine in `PokeRadarView`, not in `GameStateManager`** — battle data is transient, not persisted.
+- **`WalkerScreen.eeveeChoice` is a separate screen** — the stone is NOT consumed until the player picks an evolution; `useEvolutionStoneOnEevee(_:into:)` handles consumption.
+- **`state.activePokemon` must always be kept in sync with `allCaughtPokemon`** via `syncActivePokemonInCollection()` after any mutation.

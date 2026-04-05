@@ -31,7 +31,7 @@ struct ItemFoundView: View {
                 .fill(Color.lcdLine)
                 .frame(height: 1)
             Text("○ TAKE IT")
-                .font(.custom("PressStart2P-Regular", size: 5))
+                .pixelFont(size: 5)
                 .foregroundColor(.walkerAccent)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity)
