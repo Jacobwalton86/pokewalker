@@ -71,9 +71,10 @@ struct PokeRadarView: View {
         switch phase {
         case .playerTurn:
             switch event {
-            case .left:   handlePlayerAction(.attack)
-            case .center: handlePlayerAction(.catchPokemon)
-            case .right:  handlePlayerAction(.dodge)
+            case .left:        handlePlayerAction(.attack)
+            case .center:      handlePlayerAction(.catchPokemon)
+            case .right:       handlePlayerAction(.dodge)
+            case .centerLong:  break
             }
 
         case .caught, .fled, .failed:

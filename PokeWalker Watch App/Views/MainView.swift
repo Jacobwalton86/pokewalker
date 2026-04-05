@@ -34,7 +34,7 @@ enum WalkerScreen: Equatable {
 }
 
 // Physical button events forwarded to active game screens
-enum GameButton { case left, center, right }
+enum GameButton { case left, center, centerLong, right }
 
 // ── Root view ─────────────────────────────────────────────────────────────────
 
@@ -94,7 +94,7 @@ struct MainView: View {
                         Spacer()
                         PokéButton(symbol: "◀", size: 36) { leftButtonTapped() }
                         Spacer()
-                        PokéButton(symbol: nil,  size: 40) { centerButtonTapped() }
+                        PokéButton(symbol: nil,  size: 40, action: { centerButtonTapped() }, longAction: { centerButtonLongPressed() })
                         Spacer()
                         PokéButton(symbol: "▶", size: 36) { rightButtonTapped() }
                         Spacer()
@@ -155,6 +155,12 @@ struct MainView: View {
                 pendingButton = .center
             }
         }
+    }
+
+    private func centerButtonLongPressed() {
+        guard case .team = screen else { return }
+        WKInterfaceDevice.current().play(.directionUp)
+        pendingButton = .centerLong
     }
 
     private func rightButtonTapped() {
@@ -401,6 +407,7 @@ struct PokéButton: View {
     let symbol: String?
     var size: CGFloat = 36
     let action: () -> Void
+    var longAction: (() -> Void)? = nil
 
     var body: some View {
         Button(action: action) {
@@ -428,5 +435,9 @@ struct PokéButton: View {
             }
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.7)
+                .onEnded { _ in longAction?() }
+        )
     }
 }

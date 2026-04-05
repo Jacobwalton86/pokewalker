@@ -77,6 +77,8 @@ struct DowsingView: View {
                 if attemptsLeft > 0 { continueSearch() } else { onBack() }
             case .left, .right:
                 onBack()
+            case .centerLong:
+                break
             }
         case .found(let item):
             if event == .center {

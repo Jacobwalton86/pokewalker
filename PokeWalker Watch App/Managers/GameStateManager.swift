@@ -185,6 +185,18 @@ final class GameStateManager: ObservableObject {
         WKInterfaceDevice.current().play(.success)
     }
 
+    // MARK: - Release
+
+    /// Removes a pokemon from the team. Cannot release the last pokemon.
+    /// If the released pokemon is the active one, switches to the first remaining.
+    func releasePokemon(_ pokemon: WalkerPokemon) {
+        guard state.allCaughtPokemon.count > 1 else { return }
+        state.allCaughtPokemon.removeAll { $0.id == pokemon.id }
+        if state.activePokemon.id == pokemon.id {
+            state.activePokemon = state.allCaughtPokemon[0]
+        }
+    }
+
     // MARK: - Starter
 
     func completeStarterSelection(species: PokemonSpecies) {

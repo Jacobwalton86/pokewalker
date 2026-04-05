@@ -158,6 +158,8 @@ struct EeveeChoiceView: View {
             case .center:
                 guard !options.isEmpty else { return }
                 onChoice(options[selectedIndex])
+            case .centerLong:
+                break
             }
         }
     }

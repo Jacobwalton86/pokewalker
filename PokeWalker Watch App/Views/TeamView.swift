@@ -54,6 +54,9 @@ struct TeamView: View {
     @State private var tab: TeamTab = .team
     @State private var selectedIndex: Int = 0
     @State private var statusMessage: String? = nil
+    @State private var confirmRelease = false
+    @State private var releaseOptionIndex: Int = 0   // 0 = NO, 1 = YES
+    @State private var skipNextCenter = false
 
     // MARK: - Derived data
 
@@ -92,7 +95,9 @@ struct TeamView: View {
                     .fill(Color.lcdLine.opacity(0.4))
                     .frame(height: 1)
 
-                if let msg = statusMessage {
+                if confirmRelease {
+                    confirmReleaseView
+                } else if let msg = statusMessage {
                     Spacer()
                     Text(msg)
                         .pixelFont(size: 7)
@@ -183,6 +188,37 @@ struct TeamView: View {
         .padding(.horizontal, 6)
     }
 
+    // MARK: - Release confirm
+
+    private var confirmReleaseView: some View {
+        let team = sortedTeam
+        let pokemon = selectedIndex < team.count ? team[selectedIndex] : nil
+        let labels = ["NO", "YES"]
+        return CrownSelector(count: 2, selectedIndex: $releaseOptionIndex) {
+            VStack(spacing: 0) {
+                Spacer()
+                Text("RELEASE")
+                    .pixelFont(size: 7)
+                    .foregroundColor(.lcdInk)
+                if let poke = pokemon {
+                    Text(poke.species.displayName.uppercased() + "?")
+                        .pixelFont(size: 6)
+                        .foregroundColor(.lcdInk)
+                        .padding(.top, 3)
+                }
+                Spacer()
+                HStack(spacing: 18) {
+                    ForEach(0..<2, id: \.self) { i in
+                        Text(i == releaseOptionIndex ? "[\(labels[i])]" : labels[i])
+                            .pixelFont(size: 6)
+                            .foregroundColor(i == releaseOptionIndex ? .lcdInk : .lcdDim)
+                    }
+                }
+                Spacer()
+            }
+        }
+    }
+
     // MARK: - BAG tab
 
     private var bagContent: some View {
@@ -265,6 +301,11 @@ struct TeamView: View {
     // MARK: - Button handling
 
     private func handleButton(_ event: GameButton) {
+        if confirmRelease {
+            handleConfirmButton(event)
+            return
+        }
+
         if statusMessage != nil {
             statusMessage = nil
             return
@@ -291,7 +332,50 @@ struct TeamView: View {
             } else {
                 useSelectedItem()
             }
+
+        case .centerLong:
+            if tab == .team {
+                let team = sortedTeam
+                guard team.count > 1 else {
+                    showStatus("LAST ONE!")
+                    return
+                }
+                releaseOptionIndex = 0
+                skipNextCenter = true
+                confirmRelease = true
+            }
         }
+    }
+
+    private func handleConfirmButton(_ event: GameButton) {
+        switch event {
+        case .left:
+            confirmRelease = false
+            releaseOptionIndex = 0
+        case .right:
+            break  // crown handles selection
+        case .center:
+            if skipNextCenter { skipNextCenter = false; return }
+            let shouldRelease = releaseOptionIndex == 1
+            confirmRelease = false
+            releaseOptionIndex = 0
+            if shouldRelease { performRelease() }
+        case .centerLong:
+            confirmRelease = false
+            releaseOptionIndex = 0
+        }
+    }
+
+    private func performRelease() {
+        let team = sortedTeam
+        guard selectedIndex < team.count else { return }
+        let pokemon = team[selectedIndex]
+        gsm.releasePokemon(pokemon)
+        let newCount = sortedTeam.count
+        if newCount > 0, selectedIndex >= newCount {
+            selectedIndex = newCount - 1
+        }
+        showStatus("RELEASED!")
     }
 
     private func selectPokemon() {
