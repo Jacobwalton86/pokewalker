@@ -223,6 +223,7 @@ struct MainView: View {
         case .team:
             TeamView(
                 onBack: { goTo(.menu(selection: lastMenuSelection)) },
+                onPokemonSelected: { goTo(.walking) },
                 buttonEvent: $pendingButton,
                 onEvolution: { from, to in
                     screenBeforeEvolution = .team
