@@ -306,15 +306,28 @@ struct MainView: View {
                 Color.lcdLine.opacity(0.45)
                     .frame(height: 5)
 
-                // Pixel-art tree cluster
-                HStack(alignment: .bottom, spacing: 3) {
-                    PixelTree(width: 11, height: 20)
-                    PixelTree(width:  8, height: 13)
-                    PixelTree(width: 10, height: 17)
+                // Road environment decoration
+                HStack(alignment: .bottom, spacing: 0) {
+                    if let imageName = gsm.currentRoad.previewImageName {
+                        Image(imageName)
+                            .interpolation(.none)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: 28)
+                            .blendMode(.multiply)
+                            .padding(.leading, 5)
+                            .padding(.bottom, 5)
+                    } else {
+                        HStack(alignment: .bottom, spacing: 3) {
+                            PixelTree(width: 11, height: 20)
+                            PixelTree(width:  8, height: 13)
+                            PixelTree(width: 10, height: 17)
+                        }
+                        .padding(.leading, 5)
+                        .padding(.bottom, 5)
+                    }
                     Spacer()
                 }
-                .padding(.leading, 5)
-                .padding(.bottom, 5)
 
                 // Pokémon walking animation
                 HStack {
