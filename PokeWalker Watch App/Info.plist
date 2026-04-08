@@ -20,10 +20,6 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<key>NSHealthShareUsageDescription</key>
-	<string>PokeWalker reads your step count to earn Watts.</string>
-	<key>NSHealthUpdateUsageDescription</key>
-	<string>PokeWalker may write workout data.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>PokeWalker needs motion data to count your steps.</string>
 	<key>UIRequiredDeviceCapabilities</key>

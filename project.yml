@@ -28,8 +28,6 @@ targets:
         WKApplication: true
         WKWatchOnly: true
         NSMotionUsageDescription: "PokeWalker needs motion data to count your steps."
-        NSHealthShareUsageDescription: "PokeWalker reads your step count to earn Watts."
-        NSHealthUpdateUsageDescription: "PokeWalker may write workout data."
         UIRequiredDeviceCapabilities:
           - watch
         UIAppFonts:
