@@ -43,14 +43,14 @@ struct Road: Codable, Identifiable, Equatable {
 
     var previewImageName: String? {
         switch id {
-        case "viridian_forest":  return "Roads/route_forests2"
-        case "route_1":          return "Roads/route_plains2"
-        case "cerulean_cape":    return "Roads/route_sea2"
-        case "mt_moon":          return "Roads/route_caves2"
-        case "lavender_tower":   return "Roads/route_towns2"
-        case "vermilion_docks":  return "Roads/route_city2"
-        case "safari_zone":      return "Roads/route_paths2"
-        case "victory_road":     return "Roads/route_lakes2"
+        case "viridian_forest":  return "route_forests2"
+        case "route_1":          return "route_plains2"
+        case "cerulean_cape":    return "route_sea2"
+        case "mt_moon":          return "route_caves2"
+        case "lavender_tower":   return "route_towns2"
+        case "vermilion_docks":  return "route_city2"
+        case "safari_zone":      return "route_paths2"
+        case "victory_road":     return "route_lakes2"
         default:                 return nil
         }
     }
