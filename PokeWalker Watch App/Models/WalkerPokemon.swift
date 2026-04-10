@@ -32,12 +32,12 @@ struct WalkerPokemon: Codable, Identifiable, Equatable {
     @discardableResult
     mutating func applyExp(_ amount: Int) -> Bool {
         exp += amount
-        if exp >= expForNextLevel && level < GameConstants.maxLevel {
+        var didLevelUp = false
+        while exp >= expForNextLevel && level < GameConstants.maxLevel {
             level += 1
-            // exp retains overflow naturally; expForCurrentLevel now equals old expForNextLevel
-            return true
+            didLevelUp = true
         }
-        return false
+        return didLevelUp
     }
 
     // MARK: - Watt bonus

@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 
 // MARK: - Evolution cutscene
 
@@ -95,6 +96,7 @@ struct EvolutionView: View {
             withAnimation(.easeInOut(duration: 0.15)) { phase = .flashing }
             try? await Task.sleep(for: .milliseconds(150))
             withAnimation(.easeIn(duration: 0.3)) { phase = .showNew }
+            WKInterfaceDevice.current().play(.notification)
         }
     }
 }
