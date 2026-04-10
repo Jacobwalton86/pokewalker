@@ -36,7 +36,11 @@ struct TeamView: View {
                 result.append((item: item, count: 1))
             }
         }
-        return result
+        // Sort by canonical Item enum order so display order is stable across uses
+        let allCases = Item.allCases
+        return result.sorted {
+            (allCases.firstIndex(of: $0.item) ?? 0) < (allCases.firstIndex(of: $1.item) ?? 0)
+        }
     }
 
     private var currentCount: Int {
@@ -71,6 +75,13 @@ struct TeamView: View {
                 } else {
                     bagContent
                 }
+            }
+        }
+        .onAppear {
+            // Preselect the active Pokémon on the team tab, matching how route select
+            // opens preselected to the current road
+            if let idx = sortedTeam.firstIndex(where: { $0.id == gsm.state.activePokemon.id }) {
+                selectedIndex = idx
             }
         }
         .onChange(of: buttonEvent) { _, event in
@@ -229,8 +240,12 @@ struct TeamView: View {
 
     private func windowedList<Row: View>(count: Int, @ViewBuilder row: @escaping (Int) -> Row) -> some View {
         let rowHeight: CGFloat = 44
-        let prev = selectedIndex > 0         ? selectedIndex - 1 : nil
-        let next = selectedIndex < count - 1 ? selectedIndex + 1 : nil
+        // Clamp selectedIndex defensively: a @Published bag/team mutation can trigger a SwiftUI
+        // re-render before the selectedIndex adjustment in useSelectedItem/performRelease runs,
+        // leaving selectedIndex temporarily out of bounds for the new (smaller) data set.
+        let safeIndex = max(0, min(selectedIndex, count - 1))
+        let prev = safeIndex > 0         ? safeIndex - 1 : nil
+        let next = safeIndex < count - 1 ? safeIndex + 1 : nil
 
         return VStack(spacing: 0) {
             Group {
@@ -243,7 +258,7 @@ struct TeamView: View {
 
             Divider().background(Color.lcdLine.opacity(0.4)).padding(.horizontal, 6)
 
-            row(selectedIndex)
+            row(safeIndex)
                 .frame(height: rowHeight)
                 .background(Color.lcdInk.opacity(0.12))
 
@@ -278,7 +293,7 @@ struct TeamView: View {
         case .left:
             if tab == .bag {
                 tab = .team
-                selectedIndex = 0
+                selectedIndex = sortedTeam.firstIndex(where: { $0.id == gsm.state.activePokemon.id }) ?? 0
             } else {
                 onBack()
             }
@@ -370,9 +385,12 @@ struct TeamView: View {
         case .notApplicable:
             showStatus("NO EFFECT")
         }
-        let newCount = groupedBag.count
-        if newCount > 0, selectedIndex >= newCount {
-            selectedIndex = newCount - 1
+        // Stay on the same item type if it still exists; otherwise clamp to nearest
+        let newGrouped = groupedBag
+        if let newIdx = newGrouped.firstIndex(where: { $0.item == item }) {
+            selectedIndex = newIdx
+        } else if !newGrouped.isEmpty {
+            selectedIndex = min(selectedIndex, newGrouped.count - 1)
         }
     }
 

@@ -68,10 +68,9 @@ final class GameStateManager: ObservableObject {
         // EXP: 1 per step
         if addedSteps > 0 {
             let leveledUp = state.activePokemon.applyExp(addedSteps)
-            if leveledUp, state.activePokemon.canEvolveByLevel(),
-               let evo = state.activePokemon.species.evolution,
-               case .level = evo.condition {
-                pendingEvolution = (from: state.activePokemon.species, to: evo.into)
+            if leveledUp {
+                syncActivePokemonInCollection()
+                checkLevelEvolution()
             }
         }
     }
