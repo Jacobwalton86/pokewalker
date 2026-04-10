@@ -53,7 +53,7 @@ final class GameStateManager: ObservableObject {
     /// Cumulative from session start — idempotent.
     func applyPedometerUpdate(steps: Int) {
         checkAndResetSessionIfNeeded()
-        guard steps != state.sessionSteps else { return }
+        guard steps > state.sessionSteps else { return }
 
         let addedSteps = max(0, steps - state.sessionSteps)
         let totalStepsForWatts = state.lifetimeSteps + addedSteps
