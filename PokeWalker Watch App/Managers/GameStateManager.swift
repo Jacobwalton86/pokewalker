@@ -182,7 +182,6 @@ final class GameStateManager: ObservableObject {
     func evolveActivePokemon(into species: PokemonSpecies) {
         state.activePokemon.species = species
         syncActivePokemonInCollection()
-        WKInterfaceDevice.current().play(.success)
     }
 
     // MARK: - Release
@@ -204,7 +203,11 @@ final class GameStateManager: ObservableObject {
         state.activePokemon = starter
         state.allCaughtPokemon = [starter]
         state.hasChosenStarter = true
-        // Starter bonus watts already set in GameState.default
+        // Anchor the pedometer baseline to right now so no steps accumulated
+        // before starter selection (including any backfill after permission grant)
+        // are credited as EXP or watts.
+        state.lastSessionDate = Date()
+        state.sessionSteps = 0
     }
 
     func resetForNewStarter() {
