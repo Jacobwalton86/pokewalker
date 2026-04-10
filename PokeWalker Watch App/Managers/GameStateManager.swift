@@ -55,7 +55,11 @@ final class GameStateManager: ObservableObject {
         checkAndResetSessionIfNeeded()
         guard steps > state.sessionSteps else { return }
 
-        let addedSteps = max(0, steps - state.sessionSteps)
+        let addedSteps = steps - state.sessionSteps
+        // Reject implausibly large deltas — CMPedometer can return a corrupted cumulative
+        // count after a workout session on watchOS. Legitimate values are bounded by a
+        // full day's steps for a very active user; corrupted values are in the millions.
+        guard addedSteps < 100_000 else { return }
         let totalStepsForWatts = state.lifetimeSteps + addedSteps
         let newTotalWatts = Int(Double(totalStepsForWatts / GameConstants.stepsPerWatt) * state.activePokemon.wattModifier)
         let addedWatts = max(0, newTotalWatts - state.totalWatts)
