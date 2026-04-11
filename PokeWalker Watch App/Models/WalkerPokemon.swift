@@ -62,14 +62,11 @@ struct WalkerPokemon: Codable, Identifiable, Equatable {
     }
 
     /// Returns the possible evolutions when using the given item.
-    /// Returns a single-element array for normal stone/cable evolutions,
-    /// a three-element array for Eevee, or empty if the item doesn't apply.
+    /// Returns multiple elements for branching evolutions (Eevee, gen-2 Gloom, etc.),
+    /// a single element for a normal stone/cable evolution, or empty if the item doesn't apply.
     func possibleEvolutionsWithItem(_ item: Item) -> [PokemonSpecies] {
-        if species == .eevee {
-            return species.eeveeEvolutions
-                .filter { $0.stone == item }
-                .map { $0.into }
-        }
+        let branches = species.branchEvolutions.filter { $0.stone == item }.map { $0.into }
+        if !branches.isEmpty { return branches }
         if let evo = species.evolution,
            case .item(let required) = evo.condition,
            required == item {

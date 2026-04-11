@@ -13,8 +13,6 @@ enum WalkerScreen: Equatable {
     case team
     case parameters
     case evolutionCutscene(from: PokemonSpecies, to: PokemonSpecies)
-    case eeveeChoice(options: [PokemonSpecies], stone: Item)
-
     static func == (lhs: WalkerScreen, rhs: WalkerScreen) -> Bool {
         switch (lhs, rhs) {
         case (.walking, .walking): return true
@@ -27,7 +25,6 @@ enum WalkerScreen: Equatable {
         case (.parameters, .parameters): return true
         case (.evolutionCutscene(let a, let b), .evolutionCutscene(let c, let d)):
             return a == c && b == d
-        case (.eeveeChoice, .eeveeChoice): return true
         default: return false
         }
     }
@@ -131,7 +128,7 @@ struct MainView: View {
                 pendingButton = .left
             case .status, .bag:
                 screen = .menu(selection: lastMenuSelection)
-            case .evolutionCutscene, .eeveeChoice:
+            case .evolutionCutscene:
                 pendingButton = .left
             }
         }
@@ -149,7 +146,7 @@ struct MainView: View {
                 pendingButton = .center
             case .status, .bag:
                 screen = .walking
-            case .evolutionCutscene, .eeveeChoice:
+            case .evolutionCutscene:
                 pendingButton = .center
             }
         }
@@ -173,7 +170,7 @@ struct MainView: View {
                 pendingButton = .right
             case .status, .bag, .parameters:
                 break
-            case .evolutionCutscene, .eeveeChoice:
+            case .evolutionCutscene:
                 pendingButton = .right
             }
         }
@@ -232,9 +229,6 @@ struct MainView: View {
                 onEvolution: { from, to in
                     screenBeforeEvolution = .team
                     goTo(.evolutionCutscene(from: from, to: to))
-                },
-                onEeveeChoice: { options, stone in
-                    goTo(.eeveeChoice(options: options, stone: stone))
                 }
             )
             .transition(.opacity)
@@ -248,20 +242,6 @@ struct MainView: View {
                 fromSpecies: from,
                 toSpecies: to,
                 onDismiss: { goTo(screenBeforeEvolution == .team ? .team : .walking) },
-                buttonEvent: $pendingButton
-            )
-            .transition(.opacity)
-
-        case .eeveeChoice(let options, let stone):
-            EeveeChoiceView(
-                options: options,
-                stone: stone,
-                onChoice: { chosen in
-                    gsm.useEvolutionStoneOnEevee(stone, into: chosen)
-                    goTo(.evolutionCutscene(from: .eevee, to: chosen))
-                    screenBeforeEvolution = .team
-                },
-                onCancel: { goTo(.team) },
                 buttonEvent: $pendingButton
             )
             .transition(.opacity)

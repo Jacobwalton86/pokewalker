@@ -42,6 +42,15 @@ Swift version: **6.0** (strict concurrency enabled). Xcode 26+, watchOS 26+ depl
 2. Add a branch in `lcdContent(lcdInnerH:screenW:)`
 3. Handle the three button methods (`leftButtonTapped`, `centerButtonTapped`, `rightButtonTapped`)
 
+## Adding a new Pokémon
+
+Add a single `.init(...)` entry to the array in `Pokedex.swift`. No other file needs changing:
+
+- `rawValue` (String key), Pokédex number, optional `name:` override
+- `levels:` wild level range; `evo:` / `branchEvos:` evolution wiring (uses String keys — no forward-reference issues)
+- `roads:` encounter pool entries, e.g. `[.viridianForest: .common]`; use `.legendary` rarity for the legendary-roll slot
+- `isStarter: true` to include in starter selection; `isLegendary: true` to mark as legendary
+
 ## Adding a new game action
 
 1. Add a `func` to `GameStateManager` that mutates `state`
@@ -90,5 +99,5 @@ The main walking screen already follows this pattern. Use fixed `SpriteConstants
 
 - **Don't capture `self` in a background closure and update `@Published` properties directly.** Always hop to `@MainActor` via `Task { @MainActor in … }`.
 - **`BattlePhase` is a local state machine in `PokeRadarView`, not in `GameStateManager`** — battle data is transient, not persisted.
-- **`WalkerScreen.eeveeChoice` is a separate screen** — the stone is NOT consumed until the player picks an evolution; `useEvolutionStoneOnEevee(_:into:)` handles consumption.
+- **Stone evolutions are deterministic** — each stone maps to exactly one target (e.g. Water Stone → Vaporeon). There is no choice screen; `useItemOnActivePokemon` resolves the target via `possibleEvolutionsWithItem` and evolves immediately.
 - **`state.activePokemon` must always be kept in sync with `allCaughtPokemon`** via `syncActivePokemonInCollection()` after any mutation.

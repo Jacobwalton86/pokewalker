@@ -4,7 +4,7 @@ struct GameState: Codable {
 
     // MARK: - Active Pokémon & road
     var activePokemon: WalkerPokemon
-    var currentRoadID: String
+    var currentRoadID: RoadID
 
     // MARK: - Lifetime stats
     var totalWatts: Int          // cumulative earned, never decreases (controls road unlocks)
@@ -30,7 +30,7 @@ struct GameState: Codable {
     // MARK: - Derived helpers
 
     var currentRoad: Road {
-        Road.all.first { $0.id == currentRoadID } ?? .viridianForest
+        Road.all.first { $0.id == currentRoadID } ?? Road.viridianForest
     }
 
     var unlockedRoads: [Road] {
@@ -49,8 +49,8 @@ struct GameState: Codable {
 
     static var `default`: GameState {
         GameState(
-            activePokemon: WalkerPokemon(species: .bulbasaur),
-            currentRoadID: Road.viridianForest.id,
+            activePokemon: WalkerPokemon(species: Pokedex.all["bulbasaur"]!),
+            currentRoadID: RoadID.viridianForest,
             totalWatts: 0,
             lifetimeSteps: 0,
             currentWatts: GameConstants.starterWatts,

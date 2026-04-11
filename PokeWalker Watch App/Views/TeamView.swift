@@ -12,7 +12,6 @@ struct TeamView: View {
     @Binding var buttonEvent: GameButton?
 
     var onEvolution: (PokemonSpecies, PokemonSpecies) -> Void = { _, _ in }
-    var onEeveeChoice: ([PokemonSpecies], Item) -> Void = { _, _ in }
 
     @State private var tab: TeamTab = .team
     @State private var selectedIndex: Int = 0
@@ -133,14 +132,17 @@ struct TeamView: View {
     }
 
     private func teamRow(pokemon: WalkerPokemon, isSelected: Bool) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 2) {
             Text(pokemon.id == gsm.state.activePokemon.id ? ">" : " ")
                 .pixelFont(size: 6)
                 .foregroundColor(.lcdInk)
                 .frame(width: 8)
 
-            PixelSpriteView(imageName: pokemon.species.spriteName)
-                .frame(width: SpriteConstants.tinyWidth, height: SpriteConstants.tinyHeight)
+            PixelSpriteView(
+                imageName: pokemon.species.spriteName,
+                width: SpriteConstants.smallWidth,
+                height: SpriteConstants.smallHeight
+            )
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 3) {
@@ -159,7 +161,7 @@ struct TeamView: View {
             }
             Spacer()
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 2)
     }
 
     // MARK: - Release confirm
@@ -380,8 +382,6 @@ struct TeamView: View {
             }
         case .evolved(let species):
             onEvolution(gsm.state.activePokemon.species, species)
-        case .eeveeChoice(let options):
-            onEeveeChoice(options, item)
         case .notApplicable:
             showStatus("NO EFFECT")
         }

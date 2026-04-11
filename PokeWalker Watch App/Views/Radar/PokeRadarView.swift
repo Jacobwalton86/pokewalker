@@ -165,7 +165,7 @@ struct PokeRadarView: View {
         }
         let wild = WalkerPokemon(
             species: encounter.species,
-            level: max(1, gsm.activePokemon.level - 2 + Int.random(in: 0...4))
+            level: Int.random(in: encounter.species.wildLevelRange)
         )
         wildPokemon = wild
         wildHP = GameConstants.wildInitialHP
@@ -199,11 +199,8 @@ struct PokeRadarView: View {
             return
         }
 
-        // Apply HP changes immediately
-        wildHP = result.newWildHP
-        if result.playerTakesDamage {
-            playerHP = max(0, playerHP - 1)
-        }
+        let newWildHP   = result.newWildHP
+        let newPlayerHP = result.playerTakesDamage ? max(0, playerHP - 1) : playerHP
 
         lastPlayerAction = action
         lastWildAction = result.wildResponse
@@ -212,9 +209,18 @@ struct PokeRadarView: View {
         phase = .wildTurn(wildAction: result.wildResponse, wildHP: wildHP)
 
         Task {
-            try? await Task.sleep(for: .seconds(1.0))
+            // After player animation phase (~330 ms), reveal updated wild HP
+            try? await Task.sleep(for: .milliseconds(330))
+            wildHP = newWildHP
 
-            if wildHP <= 0 {
+            // After wild animation phase (~200 ms more), reveal updated player HP
+            try? await Task.sleep(for: .milliseconds(200))
+            playerHP = newPlayerHP
+
+            // Brief pause then resolve outcome
+            try? await Task.sleep(for: .milliseconds(470))
+
+            if newWildHP <= 0 {
                 WKInterfaceDevice.current().play(.directionDown)
                 phase = .fled
                 return
@@ -227,13 +233,13 @@ struct PokeRadarView: View {
             }
 
             // Player knocked out — no watt penalty
-            if playerHP <= 0 {
+            if newPlayerHP <= 0 {
                 WKInterfaceDevice.current().play(.failure)
                 phase = .failed
                 return
             }
 
-            phase = .playerTurn(wildHP: wildHP)
+            phase = .playerTurn(wildHP: newWildHP)
         }
     }
 }

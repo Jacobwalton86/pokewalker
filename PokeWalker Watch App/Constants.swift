@@ -38,7 +38,7 @@ enum GameConstants {
     // MARK: Legendary encounter
     static let legendaryStepThreshold = 10_000
     /// 1-in-N chance of a legendary appearing when threshold is met
-    static let legendaryRollDenominator = 20
+    static let legendaryRollDenominator = 50
 
     // MARK: Radar defaults
     static let wildInitialHP = 4
