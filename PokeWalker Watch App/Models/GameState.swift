@@ -30,7 +30,7 @@ struct GameState: Codable {
     // MARK: - Derived helpers
 
     var currentRoad: Road {
-        Road.all.first { $0.id == currentRoadID } ?? Road.viridianForest
+        Road.all.first { $0.id == currentRoadID } ?? Road.all[0]
     }
 
     var unlockedRoads: [Road] {

@@ -4,10 +4,10 @@ import Foundation
 //
 // Type-safe road identifiers. The rawValue matches the string previously stored in GameState,
 // so existing saves decode without migration.
-// To add a new road: add a case here, add the Road static definition below, and add
-// encounters by setting roads: [...] on the relevant PokemonSpecies entries in Pokedex.swift.
+// To add a new road: add a case here, then add one entry to Road.all below.
+// Add encounters by setting roads: [...] on the relevant PokemonSpecies entries in Pokedex.swift.
 
-enum RoadID: String, Codable, Hashable, CaseIterable {
+enum RoadID: String, Codable, Hashable {
     case viridianForest  = "viridian_forest"
     case route1          = "route_1"
     case ceruleanCape    = "cerulean_cape"
@@ -31,6 +31,7 @@ struct RoadEncounter: Codable, Identifiable {
 struct Road: Codable, Identifiable, Equatable {
     let id: RoadID
     let name: String
+    let previewImageName: String?
     let wattsRequired: Int
     let itemPool: [RoadItemDrop]
 
@@ -71,37 +72,23 @@ struct Road: Codable, Identifiable, Equatable {
         }
     }
 
-    // MARK: Road preview image asset name
-
-    var previewImageName: String? {
-        switch id {
-        case .viridianForest:  return "route_forests2"
-        case .route1:          return "route_plains2"
-        case .ceruleanCape:    return "route_sea2"
-        case .mtMoon:          return "route_caves2"
-        case .lavenderTower:   return "route_towns2"
-        case .vermilionDocks:  return "route_city2"
-        case .safariZone:      return "route_paths2"
-        case .victoryRoad:     return "route_lakes2"
-        }
-    }
 }
 
 // MARK: - Static road definitions
+//
+// To add a new road: add a case to RoadID above, then add one entry here.
+// All road data lives in this single array — name, preview image, watts cost, and item pool.
 
 extension Road {
 
     static let all: [Road] = [
-        viridianForest, route1, ceruleanCape, mtMoon,
-        lavenderTower, vermilionDocks, safariZone, victoryRoad,
+        Road(id: .viridianForest, name: "Viridian Forest", previewImageName: "route_forests2", wattsRequired: 0,     itemPool: RoadItemDrop.viridianForestPool),
+        Road(id: .route1,         name: "Route 1",         previewImageName: "route_plains2",  wattsRequired: 0,     itemPool: RoadItemDrop.route1Pool),
+        Road(id: .ceruleanCape,   name: "Cerulean Cape",   previewImageName: "route_sea2",     wattsRequired: 0,     itemPool: RoadItemDrop.ceruleanCapePool),
+        Road(id: .mtMoon,         name: "Mt. Moon",        previewImageName: "route_caves2",   wattsRequired: 500,   itemPool: RoadItemDrop.mtMoonPool),
+        Road(id: .lavenderTower,  name: "Lavender Tower",  previewImageName: "route_towns2",   wattsRequired: 1500,  itemPool: RoadItemDrop.lavenderTowerPool),
+        Road(id: .vermilionDocks, name: "Vermilion Docks", previewImageName: "route_city2",    wattsRequired: 3000,  itemPool: RoadItemDrop.vermilionDocksPool),
+        Road(id: .safariZone,     name: "Safari Zone",     previewImageName: "route_paths2",   wattsRequired: 6000,  itemPool: RoadItemDrop.safariZonePool),
+        Road(id: .victoryRoad,    name: "Victory Road",    previewImageName: "route_lakes2",   wattsRequired: 10000, itemPool: RoadItemDrop.victoryRoadPool),
     ]
-
-    static let viridianForest = Road(id: .viridianForest, name: "Viridian Forest", wattsRequired: 0,    itemPool: RoadItemDrop.viridianForestPool)
-    static let route1         = Road(id: .route1,         name: "Route 1",         wattsRequired: 0,    itemPool: RoadItemDrop.route1Pool)
-    static let ceruleanCape   = Road(id: .ceruleanCape,   name: "Cerulean Cape",   wattsRequired: 0,    itemPool: RoadItemDrop.ceruleanCapePool)
-    static let mtMoon         = Road(id: .mtMoon,         name: "Mt. Moon",        wattsRequired: 500,  itemPool: RoadItemDrop.mtMoonPool)
-    static let lavenderTower  = Road(id: .lavenderTower,  name: "Lavender Tower",  wattsRequired: 1500, itemPool: RoadItemDrop.lavenderTowerPool)
-    static let vermilionDocks = Road(id: .vermilionDocks, name: "Vermilion Docks", wattsRequired: 3000, itemPool: RoadItemDrop.vermilionDocksPool)
-    static let safariZone     = Road(id: .safariZone,     name: "Safari Zone",     wattsRequired: 6000, itemPool: RoadItemDrop.safariZonePool)
-    static let victoryRoad    = Road(id: .victoryRoad,    name: "Victory Road",    wattsRequired: 10000, itemPool: RoadItemDrop.victoryRoadPool)
 }
