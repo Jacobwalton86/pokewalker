@@ -44,7 +44,8 @@ PokeWalker Watch App/
 |---|---|
 | `GameState.swift` | Single `Codable` struct — the sole source of truth for all persistent data |
 | `WalkerPokemon.swift` | A mutable Pokémon instance: level, EXP, happiness, species |
-| `PokemonSpecies.swift` | Immutable catalogue of all 151 Gen-1 species (Pokédex numbers, evolutions, sprites) |
+| `PokemonSpecies.swift` | `PokemonSpecies` type: identity, evolutions, sprite names, Codable as plain string |
+| `Pokedex.swift` | All 151 Gen-1 species data — one `.init(...)` entry per Pokémon, no duplication |
 | `Battle.swift` | Pure stateless battle logic (`BattleEngine`) and phase/action enums |
 | `Route.swift` | 8 roads with encounter pools, item pools, and step-tier unlock rules |
 | `Item.swift` | 14 item types with effects and per-road loot tables |
@@ -115,8 +116,7 @@ To add a colour or font helper: add it to the appropriate extension file.
 
 ### Evolution
 - Level-based: triggers automatically on level-up (walking or XP items)
-- Item-based: use stones or Link Cable from the Team → Bag tab
-- Eevee shows a 3-way choice screen (Vaporeon / Jolteon / Flareon)
+- Item-based: use stones or Link Cable from the Team → Bag tab; stone evolutions are deterministic (Water Stone → Vaporeon, Thunder Stone → Jolteon, Fire Stone → Flareon)
 
 ### Roads
 8 roads unlock progressively by lifetime Watts. Each road has its own encounter pool, item loot table, and an optional legendary.

@@ -8,7 +8,6 @@ enum UseItemResult {
     case xpGranted(Int)
     case leveledUp
     case evolved(PokemonSpecies)
-    case eeveeChoice([PokemonSpecies])   // caller must present choice UI
     case notApplicable
 }
 
@@ -150,14 +149,10 @@ final class GameStateManager: ObservableObject {
 
         case .evolutionStone:
             let options = state.activePokemon.possibleEvolutionsWithItem(item)
-            if options.isEmpty { return .notApplicable }
-            if state.activePokemon.species == .eevee && options.count > 1 {
-                // Do NOT consume yet — caller will call evolveActivePokemon after choice
-                return .eeveeChoice(options)
-            }
+            guard let target = options.first else { return .notApplicable }
             state.bag.remove(at: index)
-            evolveActivePokemon(into: options[0])
-            return .evolved(options[0])
+            evolveActivePokemon(into: target)
+            return .evolved(target)
 
         case .linkCable:
             let options = state.activePokemon.possibleEvolutionsWithItem(item)
@@ -169,14 +164,6 @@ final class GameStateManager: ObservableObject {
         case .collectible:
             return .notApplicable
         }
-    }
-
-    /// Called after Eevee stone choice is made. Consumes the stone and evolves.
-    func useEvolutionStoneOnEevee(_ stone: Item, into species: PokemonSpecies) {
-        if let index = state.bag.firstIndex(of: stone) {
-            state.bag.remove(at: index)
-        }
-        evolveActivePokemon(into: species)
     }
 
     // MARK: - Evolution
