@@ -19,6 +19,11 @@ struct PokeRadarView: View {
     @State private var lastWildAction: WildAction? = nil
     @State private var animationID: Int = 0
 
+    private var alreadyCaught: Bool {
+        guard let wild = wildPokemon else { return false }
+        return gsm.state.allCaughtPokemon.contains(where: { $0.species == wild.species })
+    }
+
     var body: some View {
         ZStack {
             Color.lcdBg
@@ -37,6 +42,7 @@ struct PokeRadarView: View {
                         wildHP: wildHP,
                         playerHP: playerHP,
                         playerPokemon: gsm.activePokemon,
+                        alreadyCaught: alreadyCaught,
                         lastPlayerAction: lastPlayerAction,
                         lastWildAction: lastWildAction,
                         animationID: animationID
@@ -112,9 +118,18 @@ struct PokeRadarView: View {
             Text("A WILD")
                 .pixelFont(size: 7)
                 .foregroundColor(.lcdDim)
-            Text(wild.species.displayName.uppercased())
-                .pixelFont(size: 10)
-                .foregroundColor(.walkerRare)
+            HStack(spacing: 4) {
+                Text(wild.species.displayName.uppercased())
+                    .pixelFont(size: 10)
+                    .foregroundColor(.walkerRare)
+                if alreadyCaught {
+                    Image("UI/pokeball_caught")
+                        .interpolation(.none)
+                        .resizable()
+                        .frame(width: 12, height: 12)
+                        .grayscale(1.0)
+                }
+            }
             Text("APPEARED!")
                 .pixelFont(size: 7)
                 .foregroundColor(.lcdDim)
