@@ -46,9 +46,6 @@ struct BattleResultView: View {
                     .pixelFont(size: 10)
                     .foregroundColor(.red)
                     .padding(.top, 6)
-                Text("–10W")
-                    .pixelFont(size: 8)
-                    .foregroundColor(.walkerDimText)
             }
 
             Spacer()

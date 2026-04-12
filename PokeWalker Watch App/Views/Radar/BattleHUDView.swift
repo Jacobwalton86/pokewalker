@@ -6,6 +6,7 @@ struct BattleHUDView: View {
     let wildHP: Int
     let playerHP: Int
     let playerPokemon: WalkerPokemon
+    let alreadyCaught: Bool
     /// Set these then increment animationID to trigger a sequential attack/dodge animation.
     let lastPlayerAction: PlayerAction?
     let lastWildAction: WildAction?
@@ -23,8 +24,18 @@ struct BattleHUDView: View {
             HStack(alignment: .bottom, spacing: 6) {
                 // Wild Pokémon column
                 VStack(spacing: 4) {
-                    PixelSpriteView(imageName: wildPokemon.species.spriteName)
-                        .offset(x: wildOffset)
+                    ZStack(alignment: .bottomLeading) {
+                        PixelSpriteView(imageName: wildPokemon.species.spriteName)
+                            .offset(x: wildOffset)
+                        if alreadyCaught {
+                            Image("UI/pokeball_caught")
+                                .interpolation(.none)
+                                .resizable()
+                                .frame(width: 10, height: 10)
+                                .grayscale(1.0)
+                                .offset(x: -2, y: 2)
+                        }
+                    }
                     HPBarView(current: wildHP, segmentWidth: 13, segmentHeight: 9)
                 }
                 .frame(maxWidth: .infinity)
