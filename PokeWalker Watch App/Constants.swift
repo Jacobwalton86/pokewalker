@@ -44,8 +44,9 @@ enum GameConstants {
     static let wildInitialHP = 4
 
     // MARK: Dowsing
-    static let dowsingFindChance = 0.5
-    static let dowsingMaxAttempts = 1
+    static let dowsingFindChance  = 0.5
+    static let dowsingSlots       = 5    // number of underground slots
+    static let dowsingMaxDigs     = 3    // dig attempts per session
 }
 
 // MARK: - Battle rules
