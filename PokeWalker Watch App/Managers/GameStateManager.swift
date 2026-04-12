@@ -24,6 +24,13 @@ final class GameStateManager: ObservableObject {
     private let stateKey = "gameState_v2"
     private var saveTask: Task<Void, Never>?
 
+    /// Non-persisted baseline offset for the CMPedometer cumulative counter.
+    /// When a day boundary is crossed while the pedometer is still running from the
+    /// previous midnight, we record the current cumulative reading here so that future
+    /// deltas only credit steps taken *today*. Reset to 0 whenever the pedometer is
+    /// explicitly restarted from today's midnight (app launch / scene becoming active).
+    private var pedometerOffset: Int = 0
+
     // MARK: - Init
 
     init() {
@@ -43,18 +50,39 @@ final class GameStateManager: ObservableObject {
         if state.lastSessionDate < todayStart {
             state.sessionSteps = 0
             state.lastSessionDate = todayStart
+            // The pedometer is about to be restarted from todayStart, so its
+            // cumulative counter will begin near zero — no offset needed.
+            pedometerOffset = 0
         }
     }
 
     // MARK: - Pedometer integration
 
     /// Called whenever PedometerManager publishes a new step count.
-    /// Cumulative from session start — idempotent.
+    /// `steps` is cumulative from the pedometer's current session start — idempotent.
     func applyPedometerUpdate(steps: Int) {
-        checkAndResetSessionIfNeeded()
-        guard steps > state.sessionSteps else { return }
+        let todayStart = Calendar.current.startOfDay(for: Date())
+        if state.lastSessionDate < todayStart {
+            // Day boundary crossed while the pedometer was still running from the
+            // previous midnight. `steps` is cumulative since yesterday's midnight,
+            // so it includes yesterday's total. Record it as the offset so future
+            // deltas only credit today-only steps, then reset the daily counters.
+            // (The normal path — app waking up in the morning — goes through
+            // checkAndResetSessionIfNeeded + pedometer.startTracking instead, which
+            // restarts the pedometer from today's midnight and resets the offset to 0.)
+            pedometerOffset = steps
+            state.sessionSteps = 0
+            state.lastSessionDate = todayStart
+            // adjustedSteps below would be 0 here, so falling through vs returning
+            // makes no difference — the guard kills the call either way.
+            return
+        }
 
-        let addedSteps = steps - state.sessionSteps
+        // Subtract the offset so `adjustedSteps` always represents today-only steps.
+        let adjustedSteps = steps - pedometerOffset
+        guard adjustedSteps > state.sessionSteps else { return }
+
+        let addedSteps = adjustedSteps - state.sessionSteps
         // Reject implausibly large deltas — CMPedometer can return a corrupted cumulative
         // count after a workout session on watchOS. Legitimate values are bounded by a
         // full day's steps for a very active user; corrupted values are in the millions.
@@ -63,7 +91,7 @@ final class GameStateManager: ObservableObject {
         let newTotalWatts = Int(Double(totalStepsForWatts / GameConstants.stepsPerWatt) * state.activePokemon.wattModifier)
         let addedWatts = max(0, newTotalWatts - state.totalWatts)
 
-        state.sessionSteps = steps
+        state.sessionSteps = adjustedSteps
         state.lifetimeSteps += addedSteps
         state.totalWatts = newTotalWatts
         state.currentWatts += addedWatts
