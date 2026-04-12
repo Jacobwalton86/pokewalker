@@ -18,6 +18,10 @@ struct PokeRadarView: View {
     @State private var lastPlayerAction: PlayerAction? = nil
     @State private var lastWildAction: WildAction? = nil
     @State private var animationID: Int = 0
+    /// Target HP values that BattleHUDView applies at the moment of each collision.
+    @State private var pendingNewWildHP: Int = 4
+    @State private var pendingNewPlayerHP: Int = 4
+    @State private var pendingCriticalHit: Bool = false
 
     private var alreadyCaught: Bool {
         guard let wild = wildPokemon else { return false }
@@ -39,13 +43,17 @@ struct PokeRadarView: View {
                 if let wild = wildPokemon {
                     BattleHUDView(
                         wildPokemon: wild,
-                        wildHP: wildHP,
-                        playerHP: playerHP,
+                        wildHP: $wildHP,
+                        playerHP: $playerHP,
+                        newWildHP: pendingNewWildHP,
+                        newPlayerHP: pendingNewPlayerHP,
                         playerPokemon: gsm.activePokemon,
                         alreadyCaught: alreadyCaught,
                         lastPlayerAction: lastPlayerAction,
                         lastWildAction: lastWildAction,
-                        animationID: animationID
+                        animationID: animationID,
+                        criticalHit: pendingCriticalHit,
+                        onAnimationComplete: resolveOutcome
                     )
                 }
 
@@ -214,47 +222,48 @@ struct PokeRadarView: View {
             return
         }
 
-        let newWildHP   = result.newWildHP
-        let newPlayerHP = result.playerTakesDamage ? max(0, playerHP - 1) : playerHP
+        // Store target HP values — BattleHUDView will apply them at collision moments.
+        pendingNewWildHP    = result.newWildHP
+        pendingNewPlayerHP  = result.playerTakesDamage ? max(0, playerHP - 1) : playerHP
+        pendingCriticalHit  = result.criticalHit
 
         lastPlayerAction = action
-        lastWildAction = result.wildResponse
+        lastWildAction   = result.wildResponse
         animationID += 1
 
         phase = .wildTurn(wildAction: result.wildResponse, wildHP: wildHP)
+    }
+
+    // Called by BattleHUDView once the full animation sequence finishes.
+    // By this point wildHP and playerHP have already been updated via their bindings.
+    private func resolveOutcome() {
+        let resolvedWildHP   = wildHP
+        let resolvedPlayerHP = playerHP
+        let wildResponse     = lastWildAction
+        let playerAction     = lastPlayerAction
 
         Task {
-            // After player animation phase (~330 ms), reveal updated wild HP
-            try? await Task.sleep(for: .milliseconds(330))
-            wildHP = newWildHP
-
-            // After wild animation phase (~200 ms more), reveal updated player HP
             try? await Task.sleep(for: .milliseconds(200))
-            playerHP = newPlayerHP
 
-            // Brief pause then resolve outcome
-            try? await Task.sleep(for: .milliseconds(470))
-
-            if newWildHP <= 0 {
+            if resolvedWildHP <= 0 {
                 WKInterfaceDevice.current().play(.directionDown)
                 phase = .fled
                 return
             }
 
-            if result.wildResponse == .run && action == .dodge {
+            if wildResponse == .run && playerAction == .dodge {
                 WKInterfaceDevice.current().play(.directionDown)
                 phase = .fled
                 return
             }
 
-            // Player knocked out — no watt penalty
-            if newPlayerHP <= 0 {
+            if resolvedPlayerHP <= 0 {
                 WKInterfaceDevice.current().play(.failure)
                 phase = .failed
                 return
             }
 
-            phase = .playerTurn(wildHP: newWildHP)
+            phase = .playerTurn(wildHP: resolvedWildHP)
         }
     }
 }

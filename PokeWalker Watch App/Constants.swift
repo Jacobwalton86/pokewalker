@@ -55,9 +55,6 @@ enum BattleConstants {
     // MARK: HP
     static let maxHP = 4
 
-    // MARK: Hit probabilities
-    static let criticalHitChance = 0.15
-
     // MARK: Wild action weights (attack / dodge / run)
     static let wildAttackThreshold = 0.40
     static let wildDodgeThreshold  = 0.70   // cumulative; above → run
