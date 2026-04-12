@@ -71,15 +71,17 @@ struct BattleEngine {
     /// Resolve a player action against the wild Pokémon's simultaneous response.
     ///
     /// Official Pokéwalker battle table:
-    /// - Attack vs Attack:  both take 1 dmg (player crit possible → wild takes 2)
-    /// - Attack vs Evade:   wild dodges + counterattacks → player takes 1, wild takes 0
-    /// - Attack vs Run:     wild flees but deals 1 dmg to player; player's hit lands (1 or 2 crit)
-    /// - Evade  vs Attack:  player counterattacks for 1 dmg, takes none
+    /// - Attack vs Attack:  both take 1 dmg
+    /// - Attack vs Evade:   wild sidesteps + counterattacks → player takes 1, wild takes 0
+    /// - Attack vs Run:     wild blocked mid-flee → wild takes 2 (critical), player takes 1
+    /// - Evade  vs Attack:  player sidesteps + counterattacks → wild takes 1, player takes 0
     /// - Evade  vs Evade:   stare down — nothing happens
-    /// - Evade  vs Run:     wild just runs, no damage
+    /// - Evade  vs Run:     wild flees — no damage
+    ///
+    /// A "critical hit" is not a random event — it is the fixed outcome of Attack vs Run.
     ///
     /// - Returns: updated wild HP, wild's response, optional catch result,
-    ///   whether the player scored a critical hit, and whether the player takes damage this turn.
+    ///   whether this was a critical hit, and whether the player takes damage this turn.
     static func resolvePlayerAction(
         _ action: PlayerAction,
         wildHP: Int,
@@ -89,19 +91,16 @@ struct BattleEngine {
 
         switch action {
         case .attack:
-            let isCrit = Double.random(in: 0..<1) < BattleConstants.criticalHitChance
             switch wildResponse {
             case .attack:
-                // Both attack simultaneously — player deals 1 (or 2 crit), wild deals 1 to player
-                let damage = isCrit ? 2 : 1
-                return (max(0, wildHP - damage), .attack, nil, isCrit, true)
+                // Both attack simultaneously — each deals 1 damage
+                return (max(0, wildHP - 1), .attack, nil, false, true)
             case .dodge:
-                // Wild evades player's attack and counterattacks — player takes 1, wild takes 0
+                // Wild sidesteps the attack and counterattacks — player takes 1, wild takes 0
                 return (wildHP, .dodge, nil, false, true)
             case .run:
-                // Wild tries to run but is blocked by the player's attack.
-                // Wild takes a fixed 2 damage; player still takes 1 hit. Wild does NOT flee.
-                return (max(0, wildHP - 2), .run, nil, false, true)
+                // Wild blocked mid-flee — critical hit, wild takes 2; player still takes 1
+                return (max(0, wildHP - 2), .run, nil, true, true)
             }
 
         case .dodge:

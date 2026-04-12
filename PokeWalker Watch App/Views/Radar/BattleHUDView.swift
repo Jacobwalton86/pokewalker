@@ -3,37 +3,51 @@ import SwiftUI
 struct BattleHUDView: View {
 
     let wildPokemon: WalkerPokemon
-    let wildHP: Int
-    let playerHP: Int
+    @Binding var wildHP: Int
+    @Binding var playerHP: Int
+    /// Target HP values that will be applied at the moment of each collision.
+    let newWildHP: Int
+    let newPlayerHP: Int
     let playerPokemon: WalkerPokemon
     let alreadyCaught: Bool
-    /// Set these then increment animationID to trigger a sequential attack/dodge animation.
     let lastPlayerAction: PlayerAction?
     let lastWildAction: WildAction?
+    /// Increment to trigger a new animation sequence.
     let animationID: Int
+    let criticalHit: Bool
+    let onAnimationComplete: () -> Void
 
     @State private var playerOffset: CGFloat = 0
     @State private var wildOffset: CGFloat = 0
+    @State private var showWildHit: Bool = false
+    @State private var showPlayerHit: Bool = false
 
     var body: some View {
         VStack(spacing: 0) {
 
             Spacer(minLength: 6)
 
-            // Two-column battle layout: wild (left) vs player (right)
             HStack(alignment: .bottom, spacing: 6) {
                 // Wild Pokémon column
                 VStack(spacing: 4) {
-                    ZStack(alignment: .bottomLeading) {
+                    ZStack {
                         PixelSpriteView(imageName: wildPokemon.species.spriteName)
                             .offset(x: wildOffset)
-                        if alreadyCaught {
-                            Image("UI/pokeball_caught")
+                            .overlay(alignment: .bottomLeading) {
+                                if alreadyCaught {
+                                    Image("UI/pokeball_caught")
+                                        .interpolation(.none)
+                                        .resizable()
+                                        .frame(width: 10, height: 10)
+                                        .grayscale(1.0)
+                                        .offset(x: -2, y: 2)
+                                }
+                            }
+                        if showWildHit {
+                            Image("UI/attack_sprite")
                                 .interpolation(.none)
                                 .resizable()
-                                .frame(width: 10, height: 10)
-                                .grayscale(1.0)
-                                .offset(x: -2, y: 2)
+                                .frame(width: criticalHit ? 50 : 22, height: criticalHit ? 50 : 22)
                         }
                     }
                     HPBarView(current: wildHP, segmentWidth: 13, segmentHeight: 9)
@@ -42,8 +56,16 @@ struct BattleHUDView: View {
 
                 // Player Pokémon column
                 VStack(spacing: 4) {
-                    PixelSpriteView(imageName: playerPokemon.species.spriteName)
-                        .offset(x: playerOffset)
+                    ZStack {
+                        PixelSpriteView(imageName: playerPokemon.species.spriteName)
+                            .offset(x: playerOffset)
+                        if showPlayerHit {
+                            Image("UI/attack_sprite")
+                                .interpolation(.none)
+                                .resizable()
+                                .frame(width: 22, height: 22)
+                        }
+                    }
                     HPBarView(current: playerHP, segmentWidth: 13, segmentHeight: 9)
                 }
                 .frame(maxWidth: .infinity)
@@ -52,7 +74,6 @@ struct BattleHUDView: View {
 
             Spacer(minLength: 6)
 
-            // Button guide — matches the three physical buttons: ◀ ATK | ○ BALL | ▶ DODGE
             Rectangle()
                 .fill(Color.lcdLine)
                 .frame(height: 1)
@@ -79,39 +100,160 @@ struct BattleHUDView: View {
         }
     }
 
-    // MARK: - Sequential sprite animations
+    // MARK: - Animation
+    //
+    // Each scenario choreographs sprite movement and hit-effect timing so that:
+    //   • HP bars update at the exact moment of collision, not after the sprite returns.
+    //   • The attack-sprite flash overlaps the return movement, keeping the total
+    //     sequence tight while still being readable.
+    //   • Simultaneous movements (both sprites moving at once) communicate intent
+    //     clearly (dodge = both go the same way, counter = attacker lunges after miss).
+    //
+    // Timing constants (ms):
+    //   moveMs  = 120  — easeOut lunge
+    //   retMs   = 100  — easeIn return
+    //   flashMs = 220  — hit-sprite visible duration (overlaps the return)
 
     @MainActor
     private func playAnimation() async {
-        // Compute target offsets
-        let pTarget: CGFloat
-        switch lastPlayerAction {
-        case .attack: pTarget = BattleConstants.playerAttackOffset
-        case .dodge:  pTarget = BattleConstants.playerDodgeOffset
-        default:      pTarget = 0
-        }
+        let moveMs: Int = 120
+        let retMs:  Int = 100
+        let flashMs: Int = 220
 
-        let wTarget: CGFloat
-        switch lastWildAction {
-        case .attack: wTarget = BattleConstants.wildAttackOffset
-        case .dodge:  wTarget = BattleConstants.wildDodgeOffset
-        case .run:    wTarget = BattleConstants.wildRunOffset
-        default:      wTarget = 0
-        }
+        switch (lastPlayerAction, lastWildAction) {
 
-        // Phase 1 – player action
-        if pTarget != 0 {
-            withAnimation(.easeOut(duration: 0.12)) { playerOffset = pTarget }
-            try? await Task.sleep(for: .milliseconds(200))
+        // ── ATK vs ATK ──────────────────────────────────────────────────────────
+        // Player lunges left → hits wild (wild HP drops, flash) → player returns.
+        // Then wild lunges right → hits player (player HP drops, flash) → wild returns.
+        case (.attack, .attack):
+            withAnimation(.easeOut(duration: 0.12)) { playerOffset = BattleConstants.playerAttackOffset }
+            try? await Task.sleep(for: .milliseconds(moveMs))
+
+            showWildHit = true
+            wildHP = newWildHP
             withAnimation(.easeIn(duration: 0.10)) { playerOffset = 0 }
-            try? await Task.sleep(for: .milliseconds(130))
+            try? await Task.sleep(for: .milliseconds(flashMs))
+            showWildHit = false
+
+            withAnimation(.easeOut(duration: 0.12)) { wildOffset = BattleConstants.wildAttackOffset }
+            try? await Task.sleep(for: .milliseconds(moveMs))
+
+            showPlayerHit = true
+            playerHP = newPlayerHP
+            withAnimation(.easeIn(duration: 0.10)) { wildOffset = 0 }
+            try? await Task.sleep(for: .milliseconds(flashMs))
+            showPlayerHit = false
+
+        // ── ATK vs DODGE ────────────────────────────────────────────────────────
+        // Both lunge left simultaneously (wild sidesteps the attack).
+        // Both return. Wild then counterattacks right, hitting player.
+        case (.attack, .dodge):
+            withAnimation(.easeOut(duration: 0.12)) {
+                playerOffset = BattleConstants.playerAttackOffset
+                wildOffset   = BattleConstants.wildDodgeOffset
+            }
+            try? await Task.sleep(for: .milliseconds(moveMs + 30))
+            withAnimation(.easeIn(duration: 0.10)) {
+                playerOffset = 0
+                wildOffset   = 0
+            }
+            try? await Task.sleep(for: .milliseconds(retMs + 30))
+
+            withAnimation(.easeOut(duration: 0.12)) { wildOffset = BattleConstants.wildAttackOffset }
+            try? await Task.sleep(for: .milliseconds(moveMs))
+
+            showPlayerHit = true
+            playerHP = newPlayerHP
+            withAnimation(.easeIn(duration: 0.10)) { wildOffset = 0 }
+            try? await Task.sleep(for: .milliseconds(flashMs))
+            showPlayerHit = false
+
+        // ── ATK vs RUN ──────────────────────────────────────────────────────────
+        // Both lunge left simultaneously (wild tries to flee, player blocks it).
+        // Player's attack lands at collision (wild HP drops). Both return.
+        // Wild then deals a parting shot right before fully fleeing.
+        case (.attack, .run):
+            withAnimation(.easeOut(duration: 0.12)) {
+                playerOffset = BattleConstants.playerAttackOffset
+                wildOffset   = BattleConstants.wildRunOffset
+            }
+            try? await Task.sleep(for: .milliseconds(moveMs))
+
+            showWildHit = true
+            wildHP = newWildHP
+            withAnimation(.easeIn(duration: 0.10)) {
+                playerOffset = 0
+                wildOffset   = 0
+            }
+            try? await Task.sleep(for: .milliseconds(flashMs))
+            showWildHit = false
+
+            withAnimation(.easeOut(duration: 0.12)) { wildOffset = BattleConstants.wildAttackOffset }
+            try? await Task.sleep(for: .milliseconds(moveMs))
+
+            showPlayerHit = true
+            playerHP = newPlayerHP
+            withAnimation(.easeIn(duration: 0.10)) { wildOffset = 0 }
+            try? await Task.sleep(for: .milliseconds(flashMs))
+            showPlayerHit = false
+
+        // ── DODGE vs ATK ────────────────────────────────────────────────────────
+        // Both move right simultaneously (player sidesteps the wild's lunge).
+        // Wild's attack misses. Both return.
+        // Player then counterattacks left, hitting wild.
+        case (.dodge, .attack):
+            withAnimation(.easeOut(duration: 0.12)) {
+                playerOffset = BattleConstants.playerDodgeOffset
+                wildOffset   = BattleConstants.wildAttackOffset
+            }
+            try? await Task.sleep(for: .milliseconds(moveMs + 30))
+            withAnimation(.easeIn(duration: 0.10)) {
+                playerOffset = 0
+                wildOffset   = 0
+            }
+            try? await Task.sleep(for: .milliseconds(retMs + 30))
+
+            withAnimation(.easeOut(duration: 0.12)) { playerOffset = BattleConstants.playerAttackOffset }
+            try? await Task.sleep(for: .milliseconds(moveMs))
+
+            showWildHit = true
+            wildHP = newWildHP
+            withAnimation(.easeIn(duration: 0.10)) { playerOffset = 0 }
+            try? await Task.sleep(for: .milliseconds(flashMs))
+            showWildHit = false
+
+        // ── DODGE vs DODGE ──────────────────────────────────────────────────────
+        // Both dodge away simultaneously — stare-down. No damage. Both return.
+        case (.dodge, .dodge):
+            withAnimation(.easeOut(duration: 0.12)) {
+                playerOffset = BattleConstants.playerDodgeOffset
+                wildOffset   = BattleConstants.wildDodgeOffset
+            }
+            try? await Task.sleep(for: .milliseconds(moveMs + 30))
+            withAnimation(.easeIn(duration: 0.10)) {
+                playerOffset = 0
+                wildOffset   = 0
+            }
+            try? await Task.sleep(for: .milliseconds(retMs + 30))
+
+        // ── DODGE vs RUN ────────────────────────────────────────────────────────
+        // Player dodges, wild runs — both move away. No damage. Both return.
+        case (.dodge, .run):
+            withAnimation(.easeOut(duration: 0.12)) {
+                playerOffset = BattleConstants.playerDodgeOffset
+                wildOffset   = BattleConstants.wildRunOffset
+            }
+            try? await Task.sleep(for: .milliseconds(moveMs + 30))
+            withAnimation(.easeIn(duration: 0.10)) {
+                playerOffset = 0
+                wildOffset   = 0
+            }
+            try? await Task.sleep(for: .milliseconds(retMs + 30))
+
+        default:
+            break
         }
 
-        // Phase 2 – wild response
-        if wTarget != 0 {
-            withAnimation(.easeOut(duration: 0.12)) { wildOffset = wTarget }
-            try? await Task.sleep(for: .milliseconds(200))
-            withAnimation(.easeIn(duration: 0.10)) { wildOffset = 0 }
-        }
+        onAnimationComplete()
     }
 }
