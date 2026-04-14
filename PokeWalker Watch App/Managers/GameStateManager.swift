@@ -50,10 +50,13 @@ final class GameStateManager: ObservableObject {
         if state.lastSessionDate < todayStart {
             state.sessionSteps = 0
             state.lastSessionDate = todayStart
-            // The pedometer is about to be restarted from todayStart, so its
-            // cumulative counter will begin near zero — no offset needed.
-            pedometerOffset = 0
         }
+        // Always reset the offset: this method is always called immediately before
+        // pedometer.startTracking(from: todayStart), which restarts CMPedometer from
+        // today's midnight. The new cumulative counter starts near 0, so the offset
+        // must be 0 — even if applyPedometerUpdate previously set a non-zero offset
+        // when a day boundary was crossed while the app was still running.
+        pedometerOffset = 0
     }
 
     // MARK: - Pedometer integration
