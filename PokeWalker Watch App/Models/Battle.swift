@@ -78,8 +78,6 @@ struct BattleEngine {
     /// - Evade  vs Evade:   stare down — nothing happens
     /// - Evade  vs Run:     wild flees — no damage
     ///
-    /// A "critical hit" is not a random event — it is the fixed outcome of Attack vs Run.
-    ///
     /// - Returns: updated wild HP, wild's response, optional catch result,
     ///   whether this was a critical hit, and whether the player takes damage this turn.
     static func resolvePlayerAction(
