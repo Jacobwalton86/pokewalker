@@ -8,6 +8,7 @@ enum UseItemResult {
     case xpGranted(Int)
     case leveledUp
     case evolved(PokemonSpecies)
+    case happinessUp(Int)
     case notApplicable
 }
 
@@ -107,6 +108,14 @@ final class GameStateManager: ObservableObject {
                 checkLevelEvolution()
             }
         }
+
+        // Happiness: +1 per happinessStepInterval lifetime steps
+        let interval = GameConstants.happinessStepInterval
+        let prevMilestone = (state.lifetimeSteps - addedSteps) / interval
+        let newMilestone  = state.lifetimeSteps / interval
+        if newMilestone > prevMilestone {
+            increaseHappiness(by: newMilestone - prevMilestone)
+        }
     }
 
     // MARK: - Watts
@@ -192,8 +201,10 @@ final class GameStateManager: ObservableObject {
             evolveActivePokemon(into: options[0])
             return .evolved(options[0])
 
-        case .collectible:
-            return .notApplicable
+        case .increaseHappiness(let amount):
+            state.bag.remove(at: index)
+            increaseHappiness(by: amount)
+            return .happinessUp(amount)
         }
     }
 
@@ -237,7 +248,7 @@ final class GameStateManager: ObservableObject {
     }
 
     func increaseHappiness(by amount: Int = 1) {
-        state.activePokemon.happiness = min(GameConstants.maxHappiness, state.activePokemon.happiness + amount)
+        state.activePokemon.happiness = max(GameConstants.minHappiness, min(GameConstants.maxHappiness, state.activePokemon.happiness + amount))
         syncActivePokemonInCollection()
     }
 

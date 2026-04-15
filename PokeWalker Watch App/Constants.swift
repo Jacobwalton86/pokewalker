@@ -31,6 +31,13 @@ enum GameConstants {
     static let happinessTierLow:    Int = 50    // modifier ×0.90
     // below tierLow → modifier ×0.75
 
+    // MARK: Happiness changes
+    /// Lifetime steps between each +1 happiness tick from walking
+    static let happinessStepInterval: Int = 1_000
+    static let happinessPerBattleWin: Int = 2
+    static let happinessPerCatch:     Int = 3
+    static let happinessBattleLoss:   Int = 5   // subtracted on player defeat
+
     // MARK: Step tier thresholds (encounter pool unlock)
     static let stepTierCommon = 1_000
     static let stepTierRare   = 5_000
