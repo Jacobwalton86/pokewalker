@@ -7,7 +7,7 @@ enum ItemEffect {
     case levelUp
     case evolutionStone
     case linkCable
-    case collectible
+    case increaseHappiness(Int)
 }
 
 // MARK: - Item enum
@@ -30,7 +30,7 @@ enum Item: String, Codable, CaseIterable, Identifiable {
     // Link Cable (replaces trade evolution)
     case linkCable
 
-    // Collectibles (no functional use)
+    // Happiness gifts (give to active Pokémon)
     case nugget
     case stardust
     case bigPearl
@@ -69,10 +69,10 @@ enum Item: String, Codable, CaseIterable, Identifiable {
         case .leafstone:   return "Leaf Stone"
         case .moonstone:   return "Moon Stone"
         case .linkCable:   return "Trade Evolution"
-        case .nugget:      return "Collectible"
-        case .stardust:    return "Collectible"
-        case .bigPearl:    return "Collectible"
-        case .tinymushroom: return "Collectible"
+        case .nugget:      return "+20 HAPPY"
+        case .stardust:    return "+10 HAPPY"
+        case .bigPearl:    return "+15 HAPPY"
+        case .tinymushroom: return "+5 HAPPY"
         }
     }
 
@@ -85,8 +85,10 @@ enum Item: String, Codable, CaseIterable, Identifiable {
         case .firestone, .waterstone, .thunderstone, .leafstone, .moonstone:
             return .evolutionStone
         case .linkCable:   return .linkCable
-        case .nugget, .stardust, .bigPearl, .tinymushroom:
-            return .collectible
+        case .nugget:       return .increaseHappiness(20)
+        case .stardust:     return .increaseHappiness(10)
+        case .bigPearl:     return .increaseHappiness(15)
+        case .tinymushroom: return .increaseHappiness(5)
         }
     }
 

@@ -382,6 +382,8 @@ struct TeamView: View {
             }
         case .evolved(let species):
             onEvolution(gsm.state.activePokemon.species, species)
+        case .happinessUp(let amount):
+            showStatus("+\(amount) HAPPY!")
         case .notApplicable:
             showStatus("NO EFFECT")
         }

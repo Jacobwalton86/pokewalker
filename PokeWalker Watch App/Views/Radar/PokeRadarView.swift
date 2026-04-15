@@ -211,6 +211,7 @@ struct PokeRadarView: View {
             Task {
                 try? await Task.sleep(for: .seconds(1.2))
                 if result.catchResult == .success {
+                    gsm.increaseHappiness(by: GameConstants.happinessPerCatch)
                     gsm.recordCatch(wild)
                     phase = .caught(wild)
                 } else {
@@ -246,6 +247,7 @@ struct PokeRadarView: View {
             try? await Task.sleep(for: .milliseconds(200))
 
             if resolvedWildHP <= 0 {
+                gsm.increaseHappiness(by: GameConstants.happinessPerBattleWin)
                 WKInterfaceDevice.current().play(.directionDown)
                 phase = .fled
                 return
@@ -258,6 +260,7 @@ struct PokeRadarView: View {
             }
 
             if resolvedPlayerHP <= 0 {
+                gsm.increaseHappiness(by: -GameConstants.happinessBattleLoss)
                 WKInterfaceDevice.current().play(.failure)
                 phase = .failed
                 return
