@@ -309,7 +309,7 @@ struct MainView: View {
                     Spacer()
                 }
 
-                // Pokémon walking animation
+                // Pokémon walking animation + happiness bubble
                 HStack {
                     Spacer()
                     AnimatedSpriteView(
@@ -319,18 +319,11 @@ struct MainView: View {
                     )
                     .padding(.bottom, 5)
                     .padding(.trailing, 2)
-                }
-
-                // Happy speech bubble
-                if gsm.activePokemon.happiness > 100 {
-                    VStack {
-                        HStack {
-                            HappySpeechBubble()
-                                .padding(.top, 4)
-                                .padding(.leading, 5)
-                            Spacer()
+                    .overlay(alignment: .topLeading) {
+                        if let icon = happinessBubbleIcon(gsm.activePokemon.happiness) {
+                            HappySpeechBubble(icon: icon)
+                                .offset(x: -4, y: 4)
                         }
-                        Spacer()
                     }
                 }
             }
@@ -377,20 +370,67 @@ private struct PixelTree: View {
     }
 }
 
+private enum BubbleIcon {
+    case heart, note
+    var symbol: String { self == .heart ? "♥" : "♪" }
+}
+
+private func happinessBubbleIcon(_ happiness: Int) -> BubbleIcon? {
+    if happiness >= GameConstants.happinessTierHigh   { return .heart }
+    if happiness >= GameConstants.happinessTierMedHigh    { return .note  }
+    return nil
+}
+
+/// Speech-bubble shape with a small downward tail at the bottom-right,
+/// pointing toward the Pokémon sprite below-right.
+private struct SpeechBubbleShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let r: CGFloat    = 3
+        let tailH: CGFloat = 4
+        let bH = rect.height - tailH          // bubble body height
+        let tailR = rect.width - r - 1        // tail right base x
+        let tailL = tailR - 5                 // tail left base x
+        let tailTip = (tailL + tailR) / 2     // tail tip x (centred)
+
+        var p = Path()
+        p.move(to: CGPoint(x: r, y: 0))
+        p.addLine(to: CGPoint(x: rect.width - r, y: 0))
+        p.addArc(center: CGPoint(x: rect.width - r, y: r), radius: r,
+                 startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+        p.addLine(to: CGPoint(x: rect.width, y: bH - r))
+        p.addArc(center: CGPoint(x: rect.width - r, y: bH - r), radius: r,
+                 startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+        // Bottom edge with triangular tail
+        p.addLine(to: CGPoint(x: tailR, y: bH))
+        p.addLine(to: CGPoint(x: tailTip, y: rect.height))   // tail tip
+        p.addLine(to: CGPoint(x: tailL, y: bH))
+        p.addLine(to: CGPoint(x: r, y: bH))
+        p.addArc(center: CGPoint(x: r, y: bH - r), radius: r,
+                 startAngle: .degrees(90), endAngle: .degrees(180), clockwise: false)
+        p.addLine(to: CGPoint(x: 0, y: r))
+        p.addArc(center: CGPoint(x: r, y: r), radius: r,
+                 startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+        p.closeSubpath()
+        return p
+    }
+}
+
 private struct HappySpeechBubble: View {
+    let icon: BubbleIcon
+    private let bodyH: CGFloat = 14
+    private let tailH: CGFloat = 4
+    private let width: CGFloat = 20
+
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(Color.white.opacity(0.90))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 3)
-                        .strokeBorder(Color.lcdInk, lineWidth: 1.5)
-                )
-                .frame(width: 22, height: 16)
-            Text("♪")
-                .font(.system(size: 10, weight: .bold))
+            SpeechBubbleShape()
+                .stroke(Color.lcdInk, lineWidth: 1.5)
+            Text(icon.symbol)
+                .font(.system(size: 9, weight: .bold))
                 .foregroundColor(.lcdInk)
+                .offset(y: -tailH / 2)   // centre text in the bubble body, not the tail
         }
+        .frame(width: width, height: bodyH + tailH)
     }
 }
 
