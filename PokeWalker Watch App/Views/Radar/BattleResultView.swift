@@ -3,6 +3,7 @@ import SwiftUI
 enum BattleOutcome {
     case caught(WalkerPokemon)
     case fled
+    case playerFled
     case failed
 }
 
@@ -34,6 +35,15 @@ struct BattleResultView: View {
                     .font(.system(size: 28))
                     .foregroundColor(.walkerDimText)
                 Text("IT FLED!")
+                    .pixelFont(size: 10)
+                    .foregroundColor(.walkerDimText)
+                    .padding(.top, 6)
+
+            case .playerFled:
+                Image(systemName: "figure.run")
+                    .font(.system(size: 28))
+                    .foregroundColor(.walkerDimText)
+                Text("GOT AWAY!")
                     .pixelFont(size: 10)
                     .foregroundColor(.walkerDimText)
                     .padding(.top, 6)

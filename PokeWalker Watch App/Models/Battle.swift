@@ -21,6 +21,7 @@ enum BattlePhase: Equatable {
     case wildTurn(wildAction: WildAction, wildHP: Int)
     case catchAttempt(result: CatchResult, wildPokemon: WalkerPokemon)
     case fled
+    case playerFled
     case caught(WalkerPokemon)
     case failed
 
@@ -28,6 +29,7 @@ enum BattlePhase: Equatable {
         switch (lhs, rhs) {
         case (.idle, .idle): return true
         case (.fled, .fled): return true
+        case (.playerFled, .playerFled): return true
         case (.failed, .failed): return true
         case (.playerTurn(let a), .playerTurn(let b)): return a == b
         default: return false

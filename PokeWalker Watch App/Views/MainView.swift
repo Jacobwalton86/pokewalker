@@ -153,9 +153,13 @@ struct MainView: View {
     }
 
     private func centerButtonLongPressed() {
-        guard case .team = screen else { return }
-        WKInterfaceDevice.current().play(.click)
-        pendingButton = .centerLong
+        switch screen {
+        case .team, .radar:
+            WKInterfaceDevice.current().play(.click)
+            pendingButton = .centerLong
+        default:
+            break
+        }
     }
 
     private func rightButtonTapped() {

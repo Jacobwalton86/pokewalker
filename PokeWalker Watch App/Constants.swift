@@ -45,7 +45,7 @@ enum GameConstants {
     // MARK: Legendary encounter
     static let legendaryStepThreshold = 10_000
     /// 1-in-N chance of a legendary appearing when threshold is met
-    static let legendaryRollDenominator = 50
+    static let legendaryRollDenominator = 20
 
     // MARK: Radar defaults
     static let wildInitialHP = 4
@@ -75,7 +75,7 @@ enum BattleConstants {
     // MARK: Rarity modifiers for catch probability
     static let catchModifierCommon:     Double = 1.0
     static let catchModifierVeryCommon: Double = 1.5
-    static let catchModifierRare:       Double = 0.3
+    static let catchModifierRare:       Double = 0.5
 
     // MARK: Catch probability cap
     static let catchProbabilityCap: Double = 0.95

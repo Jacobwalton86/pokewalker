@@ -2,7 +2,7 @@
 
 ## Documentation maintenance
 
-**MANDATORY:** After any change that introduces a new architectural pattern, modifies the navigation model, adds a new subsystem, or establishes a new design convention — update both `CLAUDE.md` and `README.md` to reflect it. This includes but is not limited to:
+**MANDATORY:** After any change, check out if `README.md` and `CLAUDE.md` need to be updated. In particular if the changes introduce a new architectural pattern, modify the navigation model, add a new subsystem, or establish a new design convention — update both `CLAUDE.md` and `README.md` to reflect it. This includes but is not limited to:
 
 - New `@MainActor` managers or singletons
 - New screen routing cases in `WalkerScreen`

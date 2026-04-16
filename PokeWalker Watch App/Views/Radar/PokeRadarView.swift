@@ -66,6 +66,9 @@ struct PokeRadarView: View {
             case .fled:
                 BattleResultView(outcome: .fled)
 
+            case .playerFled:
+                BattleResultView(outcome: .playerFled)
+
             case .failed:
                 BattleResultView(outcome: .failed)
 
@@ -88,10 +91,10 @@ struct PokeRadarView: View {
             case .left:        handlePlayerAction(.attack)
             case .center:      handlePlayerAction(.catchPokemon)
             case .right:       handlePlayerAction(.dodge)
-            case .centerLong:  break
+            case .centerLong:  handlePlayerFlee()
             }
 
-        case .caught, .fled, .failed:
+        case .caught, .fled, .playerFled, .failed:
             onBack()
 
         default:
@@ -233,6 +236,11 @@ struct PokeRadarView: View {
         animationID += 1
 
         phase = .wildTurn(wildAction: result.wildResponse, wildHP: wildHP)
+    }
+
+    private func handlePlayerFlee() {
+        WKInterfaceDevice.current().play(.click)
+        phase = .playerFled
     }
 
     // Called by BattleHUDView once the full animation sequence finishes.
