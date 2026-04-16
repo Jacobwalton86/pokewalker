@@ -2,6 +2,8 @@ import SwiftUI
 
 private enum TeamTab { case team, bag }
 
+private enum ConfirmMode { case releasePokemon, discardItem }
+
 // MARK: - TeamView
 
 struct TeamView: View {
@@ -16,7 +18,7 @@ struct TeamView: View {
     @State private var tab: TeamTab = .team
     @State private var selectedIndex: Int = 0
     @State private var statusMessage: String? = nil
-    @State private var confirmRelease = false
+    @State private var confirmMode: ConfirmMode? = nil
     @State private var releaseOptionIndex: Int = 0   // 0 = NO, 1 = YES
     @State private var skipNextCenter = false
 
@@ -66,8 +68,8 @@ struct TeamView: View {
                     .fill(Color.lcdLine.opacity(0.4))
                     .frame(height: 1)
 
-                if confirmRelease {
-                    confirmReleaseView
+                if confirmMode != nil {
+                    confirmView
                 } else if let msg = statusMessage {
                     Spacer()
                     Text(msg)
@@ -99,7 +101,7 @@ struct TeamView: View {
 
     private var tabHeader: some View {
         HStack(spacing: 0) {
-            Text(tab == .bag ? "<" : " ")
+            Text(confirmMode == nil && tab == .bag ? "<" : " ")
                 .pixelFont(size: 6)
                 .foregroundColor(.lcdInk)
                 .frame(width: 14)
@@ -108,7 +110,7 @@ struct TeamView: View {
                 .pixelFont(size: 8)
                 .foregroundColor(.lcdInk)
             Spacer()
-            Text(tab == .team ? ">" : " ")
+            Text(confirmMode == nil && tab == .team ? ">" : " ")
                 .pixelFont(size: 6)
                 .foregroundColor(.lcdInk)
                 .frame(width: 14)
@@ -169,34 +171,47 @@ struct TeamView: View {
         .padding(.horizontal, 2)
     }
 
-    // MARK: - Release confirm
+    // MARK: - Confirm (release Pokémon / discard item)
 
-    private var confirmReleaseView: some View {
-        let team = sortedTeam
-        let pokemon = selectedIndex < team.count ? team[selectedIndex] : nil
+    private var confirmView: some View {
         let labels = ["NO", "YES"]
-        return CrownSelector(count: 2, selectedIndex: $releaseOptionIndex) {
-            VStack(spacing: 0) {
-                Spacer()
-                Text("RELEASE")
-                    .pixelFont(size: 7)
-                    .foregroundColor(.lcdInk)
-                if let poke = pokemon {
-                    Text(poke.species.displayName.uppercased() + "?")
+        let title: String
+        let subtitle: String
+
+        switch confirmMode {
+        case .releasePokemon:
+            let team = sortedTeam
+            let pokemon = selectedIndex < team.count ? team[selectedIndex] : nil
+            title = "RELEASE"
+            subtitle = (pokemon?.species.displayName.uppercased() ?? "") + "?"
+        case .discardItem:
+            let grouped = groupedBag
+            let item = selectedIndex < grouped.count ? grouped[selectedIndex].item : nil
+            title = "DISCARD"
+            subtitle = (item?.displayName.uppercased() ?? "") + "?"
+        case nil:
+            title = ""
+            subtitle = ""
+        }
+
+        return VStack(spacing: 0) {
+            Spacer()
+            Text(title)
+                .pixelFont(size: 7)
+                .foregroundColor(.lcdInk)
+            Text(subtitle)
+                .pixelFont(size: 6)
+                .foregroundColor(.lcdInk)
+                .padding(.top, 3)
+            Spacer()
+            HStack(spacing: 18) {
+                ForEach(0..<2, id: \.self) { i in
+                    Text(i == releaseOptionIndex ? "[\(labels[i])]" : labels[i])
                         .pixelFont(size: 6)
-                        .foregroundColor(.lcdInk)
-                        .padding(.top, 3)
+                        .foregroundColor(i == releaseOptionIndex ? .lcdInk : .lcdDim)
                 }
-                Spacer()
-                HStack(spacing: 18) {
-                    ForEach(0..<2, id: \.self) { i in
-                        Text(i == releaseOptionIndex ? "[\(labels[i])]" : labels[i])
-                            .pixelFont(size: 6)
-                            .foregroundColor(i == releaseOptionIndex ? .lcdInk : .lcdDim)
-                    }
-                }
-                Spacer()
             }
+            Spacer()
         }
     }
 
@@ -286,7 +301,7 @@ struct TeamView: View {
     // MARK: - Button handling
 
     private func handleButton(_ event: GameButton) {
-        if confirmRelease {
+        if confirmMode != nil {
             handleConfirmButton(event)
             return
         }
@@ -327,7 +342,13 @@ struct TeamView: View {
                 }
                 releaseOptionIndex = 0
                 skipNextCenter = true
-                confirmRelease = true
+                confirmMode = .releasePokemon
+            } else {
+                let grouped = groupedBag
+                guard !grouped.isEmpty else { return }
+                releaseOptionIndex = 0
+                skipNextCenter = true
+                confirmMode = .discardItem
             }
         }
     }
@@ -335,18 +356,24 @@ struct TeamView: View {
     private func handleConfirmButton(_ event: GameButton) {
         switch event {
         case .left:
-            confirmRelease = false
-            releaseOptionIndex = 0
+            if releaseOptionIndex > 0 { releaseOptionIndex -= 1 }
         case .right:
-            break  // crown handles selection
+            if releaseOptionIndex < 1 { releaseOptionIndex += 1 }
         case .center:
             if skipNextCenter { skipNextCenter = false; return }
-            let shouldRelease = releaseOptionIndex == 1
-            confirmRelease = false
+            let shouldConfirm = releaseOptionIndex == 1
+            let mode = confirmMode
+            confirmMode = nil
             releaseOptionIndex = 0
-            if shouldRelease { performRelease() }
+            if shouldConfirm {
+                switch mode {
+                case .releasePokemon: performRelease()
+                case .discardItem:    performDiscard()
+                case nil:             break
+                }
+            }
         case .centerLong:
-            confirmRelease = false
+            confirmMode = nil
             releaseOptionIndex = 0
         }
     }
@@ -361,6 +388,20 @@ struct TeamView: View {
             selectedIndex = newCount - 1
         }
         showStatus("RELEASED!")
+    }
+
+    private func performDiscard() {
+        let grouped = groupedBag
+        guard selectedIndex < grouped.count else { return }
+        let item = grouped[selectedIndex].item
+        gsm.discardItem(item)
+        let newGrouped = groupedBag
+        if newGrouped.isEmpty {
+            selectedIndex = 0
+        } else {
+            selectedIndex = min(selectedIndex, newGrouped.count - 1)
+        }
+        showStatus("DISCARDED!")
     }
 
     private func selectPokemon() {
