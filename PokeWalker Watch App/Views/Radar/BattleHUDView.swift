@@ -40,8 +40,14 @@ struct BattleHUDView: View {
                                         .resizable()
                                         .frame(width: 10, height: 10)
                                         .grayscale(1.0)
-                                        .offset(x: -4, y: 2)
+                                        .offset(x: -4, y: 4)
                                 }
+                            }
+                            .overlay(alignment: .bottomTrailing) {
+                                Text("Lv\(wildPokemon.level)")
+                                    .pixelFont(size: 5)
+                                    .foregroundColor(.lcdDim)
+                                    .offset(x: 4, y: 2)
                             }
                         if showWildHit {
                             Image("UI/attack_sprite")
