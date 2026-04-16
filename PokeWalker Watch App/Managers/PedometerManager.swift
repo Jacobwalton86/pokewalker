@@ -10,18 +10,25 @@ final class PedometerManager: ObservableObject {
 
     private let pedometer = CMPedometer()
     private var sessionStartDate: Date = Calendar.current.startOfDay(for: Date())
+    // Incremented on every startTracking call. Callbacks from a previous session
+    // capture the old value and are silently dropped when they arrive late.
+    private var currentSessionID: Int = 0
 
     // MARK: - Public API
 
     func startTracking(from startDate: Date) {
         sessionStartDate = startDate
+        currentSessionID &+= 1
+        let capturedID = currentSessionID
         isAvailable = CMPedometer.isStepCountingAvailable()
         guard isAvailable else { return }
         pedometer.stopUpdates()
-        subscribe(pedometer: pedometer, from: startDate)
+        subscribe(pedometer: pedometer, from: startDate, sessionID: capturedID)
     }
 
     func stopTracking() {
+        // Invalidate the current session so any in-flight callbacks are dropped.
+        currentSessionID &+= 1
         pedometer.stopUpdates()
     }
 
@@ -40,17 +47,23 @@ final class PedometerManager: ObservableObject {
     // By moving subscriptions into a nonisolated method, the closures inherit
     // nonisolated context and Swift does not insert the main-actor assertion.
     // The actual state mutation is still safely hopped to @MainActor via Task.
-    nonisolated private func subscribe(pedometer: CMPedometer, from startDate: Date) {
+    nonisolated private func subscribe(pedometer: CMPedometer, from startDate: Date, sessionID: Int) {
         // First: snapshot current total since session start
         pedometer.queryPedometerData(from: startDate, to: Date()) { [weak self] data, _ in
             guard let steps = data?.numberOfSteps.intValue else { return }
-            Task { @MainActor [weak self] in self?.sessionSteps = steps }
+            Task { @MainActor [weak self] in
+                guard self?.currentSessionID == sessionID else { return }
+                self?.sessionSteps = steps
+            }
         }
 
         // Then subscribe for live updates
         pedometer.startUpdates(from: startDate) { [weak self] data, _ in
             guard let steps = data?.numberOfSteps.intValue else { return }
-            Task { @MainActor [weak self] in self?.sessionSteps = steps }
+            Task { @MainActor [weak self] in
+                guard self?.currentSessionID == sessionID else { return }
+                self?.sessionSteps = steps
+            }
         }
     }
 }
