@@ -154,7 +154,7 @@ struct MainView: View {
 
     private func centerButtonLongPressed() {
         guard case .team = screen else { return }
-        WKInterfaceDevice.current().play(.directionUp)
+        WKInterfaceDevice.current().play(.click)
         pendingButton = .centerLong
     }
 

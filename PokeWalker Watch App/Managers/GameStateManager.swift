@@ -229,6 +229,13 @@ final class GameStateManager: ObservableObject {
         }
     }
 
+    /// Removes one copy of the given item from the bag.
+    func discardItem(_ item: Item) {
+        if let idx = state.bag.firstIndex(of: item) {
+            state.bag.remove(at: idx)
+        }
+    }
+
     // MARK: - Starter
 
     func completeStarterSelection(species: PokemonSpecies) {
