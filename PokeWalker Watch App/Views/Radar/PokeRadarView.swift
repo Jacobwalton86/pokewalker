@@ -141,9 +141,6 @@ struct PokeRadarView: View {
             Text("Lv\(wild.level) APPEARED!")
                 .pixelFont(size: 7)
                 .foregroundColor(.lcdDim)
-            // Text("APPEARED!")
-            //     .pixelFont(size: 7)
-            //     .foregroundColor(.lcdDim)
             PixelSpriteView(imageName: wild.species.spriteName)
             Spacer()
         }
