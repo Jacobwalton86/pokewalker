@@ -23,7 +23,12 @@ struct TeamView: View {
     // MARK: - Derived data
 
     private var sortedTeam: [WalkerPokemon] {
-        gsm.state.allCaughtPokemon.sorted { $0.species.pokedexNumber < $1.species.pokedexNumber }
+        gsm.state.allCaughtPokemon.sorted {
+            if $0.species.pokedexNumber != $1.species.pokedexNumber {
+                return $0.species.pokedexNumber < $1.species.pokedexNumber
+            }
+            return $0.level < $1.level
+        }
     }
 
     private var groupedBag: [(item: Item, count: Int)] {
