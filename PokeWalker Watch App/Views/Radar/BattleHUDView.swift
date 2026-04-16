@@ -40,7 +40,7 @@ struct BattleHUDView: View {
                                         .resizable()
                                         .frame(width: 10, height: 10)
                                         .grayscale(1.0)
-                                        .offset(x: -2, y: 2)
+                                        .offset(x: -4, y: 2)
                                 }
                             }
                         if showWildHit {
