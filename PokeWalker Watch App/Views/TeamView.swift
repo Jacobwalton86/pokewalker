@@ -58,30 +58,7 @@ struct TeamView: View {
     var body: some View {
         ZStack {
             Color.lcdBg
-
-            VStack(spacing: 0) {
-                tabHeader
-                    .padding(.top, 5)
-                    .padding(.horizontal, 6)
-
-                Rectangle()
-                    .fill(Color.lcdLine.opacity(0.4))
-                    .frame(height: 1)
-
-                if confirmMode != nil {
-                    confirmView
-                } else if let msg = statusMessage {
-                    Spacer()
-                    Text(msg)
-                        .pixelFont(size: 7)
-                        .foregroundColor(.lcdInk)
-                    Spacer()
-                } else if tab == .team {
-                    teamContent
-                } else {
-                    bagContent
-                }
-            }
+            mainContent
         }
         .onAppear {
             // Preselect the active Pokémon on the team tab, matching how route select
@@ -99,21 +76,22 @@ struct TeamView: View {
 
     // MARK: - Tab header
 
-    private var tabHeader: some View {
-        HStack(spacing: 0) {
-            Text(confirmMode == nil && tab == .bag ? "<" : " ")
-                .pixelFont(size: 6)
-                .foregroundColor(.lcdInk)
-                .frame(width: 14)
-            Spacer()
-            Text(tab == .team ? "TEAM" : "BAG")
-                .pixelFont(size: 8)
-                .foregroundColor(.lcdInk)
-            Spacer()
-            Text(confirmMode == nil && tab == .team ? ">" : " ")
-                .pixelFont(size: 6)
-                .foregroundColor(.lcdInk)
-                .frame(width: 14)
+    @ViewBuilder
+    private var mainContent: some View {
+        if confirmMode != nil {
+            confirmView
+        } else if let msg = statusMessage {
+            VStack {
+                Spacer()
+                Text(msg)
+                    .pixelFont(size: 7)
+                    .foregroundColor(.lcdInk)
+                Spacer()
+            }
+        } else if tab == .team {
+            teamContent
+        } else {
+            bagContent
         }
     }
 
@@ -270,6 +248,8 @@ struct TeamView: View {
         let next = safeIndex < count - 1 ? safeIndex + 1 : nil
 
         return VStack(spacing: 0) {
+            Spacer()
+
             Group {
                 if let p = prev {
                     row(p).frame(height: rowHeight).opacity(0.45)
