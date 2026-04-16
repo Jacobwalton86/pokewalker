@@ -51,9 +51,8 @@ enum GameConstants {
     static let wildInitialHP = 4
 
     // MARK: Dowsing
-    static let dowsingFindChance = 0.5
-    static let dowsingTufts      = 6    // grass tufts in a row
-    static let dowsingAttempts   = 2    // checks before the session ends
+    static let dowsingTufts    = 6    // grass tufts in a row
+    static let dowsingAttempts = 2    // checks before the session ends
 }
 
 // MARK: - Battle rules

@@ -31,6 +31,7 @@ struct ContentView: View {
                 let sessionStart = gsm.state.lastSessionDate
                 pedometer.startTracking(from: sessionStart)
             case .background, .inactive:
+                pedometer.stopTracking()
                 gsm.save()
             default:
                 break

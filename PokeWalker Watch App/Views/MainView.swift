@@ -321,17 +321,15 @@ struct MainView: View {
                     .padding(.trailing, 2)
                 }
 
-                // Happy speech bubble
-                if gsm.activePokemon.happiness > 100 {
+                // Happiness speech bubble — top-left, always in front of sprite
+                if let icon = happinessBubbleIcon(gsm.activePokemon.happiness) {
                     VStack {
-                        HStack {
-                            HappySpeechBubble()
-                                .padding(.top, 4)
-                                .padding(.leading, 5)
-                            Spacer()
-                        }
+                        HappySpeechBubble(icon: icon)
+                            .padding(.top, 4)
+                            .padding(.leading, 6)
                         Spacer()
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             .frame(height: spriteZoneH)
@@ -377,20 +375,27 @@ private struct PixelTree: View {
     }
 }
 
+private enum BubbleIcon {
+    case heart, note
+    var symbol: String { self == .heart ? "♥" : "♪" }
+}
+
+private func happinessBubbleIcon(_ happiness: Int) -> BubbleIcon? {
+    if happiness >= GameConstants.happinessTierHigh   { return .heart }
+    if happiness >= GameConstants.happinessTierMedHigh    { return .note  }
+    return nil
+}
+
 private struct HappySpeechBubble: View {
+    let icon: BubbleIcon
+
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 3)
-                .fill(Color.white.opacity(0.90))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 3)
-                        .strokeBorder(Color.lcdInk, lineWidth: 1.5)
-                )
-                .frame(width: 22, height: 16)
-            Text("♪")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundColor(.lcdInk)
-        }
+        Image(icon == .heart ? "UI/speech_bubble_heart" : "UI/speech_bubble_note")
+            .interpolation(.none)
+            .resizable()
+            .scaledToFit()
+            .frame(height: 26)
+            .blendMode(.multiply)
     }
 }
 

@@ -15,13 +15,13 @@ struct DowsingView: View {
     @Binding var buttonEvent: GameButton?
 
     @State private var phase: DowsingPhase = .choosing
-    @State private var hasItem: Bool       = false
     @State private var itemPosition: Int   = 0
     @State private var cursorPosition: Int = 2
     @State private var attemptsLeft: Int   = GameConstants.dowsingAttempts
     @State private var checkedPositions: Set<Int> = []
     /// Shown after the first miss — nil until then.
     @State private var hint: HintResult?   = nil
+    @State private var isSetup: Bool       = false
 
     private let tufts = GameConstants.dowsingTufts
 
@@ -50,8 +50,9 @@ struct DowsingView: View {
     // MARK: - Setup
 
     private func setup() {
+        guard !isSetup else { return }
+        isSetup      = true
         gsm.spendDowsingWatts()
-        hasItem      = Double.random(in: 0..<1) < GameConstants.dowsingFindChance
         itemPosition = Int.random(in: 0..<tufts)
     }
 
@@ -97,7 +98,7 @@ struct DowsingView: View {
         checkedPositions.insert(cursorPosition)
         attemptsLeft -= 1
 
-        if hasItem && cursorPosition == itemPosition {
+        if cursorPosition == itemPosition {
             let item = RoadItemDrop.roll(from: gsm.currentRoad.itemPool) ?? .xcandyS
             WKInterfaceDevice.current().play(.success)
             phase = .revealing(item, at: cursorPosition)
@@ -111,11 +112,8 @@ struct DowsingView: View {
         WKInterfaceDevice.current().play(.failure)
 
         if attemptsLeft > 0 {
-            // First miss — reveal near/far hint.
-            // If no item, pick a plausible random hint so the UI stays consistent.
-            let dist = hasItem
-                ? abs(itemPosition - cursorPosition)
-                : (Bool.random() ? 1 : Int.random(in: 2...4))
+            // First miss — reveal near/far hint based on real distance.
+            let dist = abs(itemPosition - cursorPosition)
             hint = dist == 1 ? .near : .far
         } else {
             // Second miss — game over.
@@ -137,7 +135,7 @@ struct DowsingView: View {
                         .pixelFont(size: 8)
                         .foregroundColor(.lcdInk)
                     Spacer()
-                    Text("TRY \(GameConstants.dowsingAttempts - attemptsLeft + 1)/\(GameConstants.dowsingAttempts)")
+                    Text("TRY \(min(GameConstants.dowsingAttempts - attemptsLeft + 1, GameConstants.dowsingAttempts))/\(GameConstants.dowsingAttempts)")
                         .pixelFont(size: 6)
                         .foregroundColor(.lcdDim)
                 }
