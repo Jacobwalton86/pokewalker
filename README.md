@@ -138,6 +138,6 @@ Sprites are not included in the repository. The app expects named image sets ins
 
 The pixel font `PressStart2P-Regular.ttf` must be present in `Resources/Fonts/`.
 
-## Connection (not yet implemented)
+## Pokédex (menu slot 3)
 
-Menu slot 3 ("CONNECTION") is reserved for a future wireless feature and is currently disabled.
+A scrollable list of all 151 species sorted by Pokédex number. Each entry shows the sprite, name, and a caught indicator (pokéball icon) if you already own that species. Pressing the center button on any entry opens a detail screen showing how to obtain it — wild encounter roads with rarity, or evolution conditions (level or item).
