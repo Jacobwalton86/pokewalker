@@ -1,4 +1,4 @@
-import CoreFoundation
+import Foundation
 
 // MARK: - Game rules
 

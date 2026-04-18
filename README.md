@@ -20,6 +20,33 @@ open PokeWalker.xcodeproj
 
 Select the **PokeWalker Watch App** scheme and run on a watchOS simulator or device.
 
+## Testing
+
+Unit tests cover the pure-Swift model layer (Pokédex integrity, EXP/level-up logic, watt modifiers, evolution helpers). They compile and run on macOS — no watchOS simulator required.
+
+```bash
+xcodegen generate   # if project.yml changed
+xcodebuild test \
+  -scheme PokeWalkerTests \
+  -destination "platform=macOS,arch=arm64" \
+  CODE_SIGNING_ALLOWED=NO
+```
+
+Two test suites:
+- **PokedexIntegrityTests** — all 151 Pokémon present, canonical names, valid evolution targets, obtainability graph, ascending level thresholds in 3-stage lines, legendary rarity invariants
+- **WalkerPokemonTests** — EXP formula, multi-level jumps, watt modifier tiers, `canEvolveByLevel`, `possibleEvolutionsWithItem`
+
+## CI
+
+Every push to `main` and every PR triggers two GitHub Actions jobs:
+
+| Job | What it does |
+|---|---|
+| **Build & Test** | `xcodegen generate`, build the watchOS app, run unit tests on macOS |
+| **Version Bump Check** | PRs only — fails if `CFBundleShortVersionString` in `project.yml` was not changed relative to `main` |
+
+The version lives in `project.yml` under `CFBundleShortVersionString`. Bump it in every PR (e.g. `1.0` → `1.1`).
+
 ## Project structure
 
 ```
