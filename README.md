@@ -32,9 +32,13 @@ xcodebuild test \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-Two test suites:
+Six test suites:
 - **PokedexIntegrityTests** — all 151 Pokémon present, canonical names, valid evolution targets, obtainability graph, ascending level thresholds in 3-stage lines, legendary rarity invariants
 - **WalkerPokemonTests** — EXP formula, multi-level jumps, watt modifier tiers, `canEvolveByLevel`, `possibleEvolutionsWithItem`
+- **BattleEngineTests** — catch probability calculations with rarity modifiers
+- **GameStateTests** — `unlockedRoads`, `canUseRadar`, `canUseDowsing` threshold logic
+- **PokemonSpeciesTests** — species loading and `Codable` round-trips
+- **RoadTests** — step-tier encounter filtering (0–999, 1 000–4 999, 5 000+)
 
 ## CI
 
@@ -119,6 +123,7 @@ To modify a screen: the relevant view file is self-contained. Change `handleButt
 | `HPBarView` | 4-segment health bar used in battles |
 | `ExpBarView` | Thin EXP progress bar |
 | `WattCounterView` | Watt balance widget |
+| `CrownSelector` | Generic Digital Crown wrapper — snap-to-index with haptics; used in Pokédex and road selection |
 | `Color+Theme.swift` | Full LCD palette + semantic colour tokens |
 | `View+PixelStyle.swift` | `.pixelFont(size:)` and `Image.pixelArt(width:height:)` helpers |
 
@@ -139,7 +144,6 @@ To add a colour or font helper: add it to the appropriate extension file.
 
 ### Dowsing
 - Costs 3 W; 50% chance to find an item from the road's loot table
-- Two-phase: first search reveals a compass hint, second reveals the item
 
 ### Evolution
 - Level-based: triggers automatically on level-up (walking or XP items)
@@ -161,9 +165,9 @@ To add a colour or font helper: add it to the appropriate extension file.
 
 ## Assets
 
-Sprites are not included in the repository. The app expects named image sets inside `Assets.xcassets/Sprites/` following the pattern `NNN_static`, `NNN_walk_0`, `NNN_walk_1` where `NNN` is the zero-padded Pokédex number (e.g. `001_static`). Without sprites the app compiles and runs but displays blank frames.
+Sprites are included in the repository inside `Assets.xcassets/Sprites/`. They follow the naming pattern `NNN_static`, `NNN_walk_0`, `NNN_walk_1` where `NNN` is the zero-padded Pokédex number (e.g. `001_static`).
 
-The pixel font `PressStart2P-Regular.ttf` must be present in `Resources/Fonts/`.
+The pixel font `PressStart2P-Regular.ttf` is present in `Resources/Fonts/`.
 
 ## Pokédex (menu slot 3)
 
