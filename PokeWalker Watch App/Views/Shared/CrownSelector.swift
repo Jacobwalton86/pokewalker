@@ -16,6 +16,9 @@ struct CrownSelector<Content: View>: View {
     var body: some View {
         content()
             .focusable()
+            .onAppear {
+                crownValue = Double(selectedIndex)
+            }
             .digitalCrownRotation(
                 $crownValue,
                 from: 0,

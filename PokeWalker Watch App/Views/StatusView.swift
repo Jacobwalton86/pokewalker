@@ -32,12 +32,12 @@ struct StatusView: View {
                     }
 
                     divider
-                    statRow("HAPPY", value: "\(gsm.activePokemon.happiness)/255")
+                    statRow("HAPPY", value: "\(gsm.activePokemon.happiness)/\(GameConstants.maxHappiness)")
 
                     divider
                     statRow("STEPS TODAY",    value: "\(gsm.state.sessionSteps)")
                     statRow("CURRENT WATTS",  value: "\(gsm.state.currentWatts)W")
-                    statRow("POKEMON CAUGHT", value: "\(gsm.state.allCaughtPokemon.count)")
+                    statRow("POKEMON CAUGHT", value: "\(Set(gsm.state.allCaughtPokemon.map { $0.species.rawValue }).count)/\(Pokedex.all.count)")
                     statRow("ITEMS IN BAG",   value: "\(gsm.state.bag.count)")
 
                     divider
