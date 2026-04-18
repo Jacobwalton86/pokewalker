@@ -9,6 +9,10 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: "QNP2RS4HA7" # Personal Team, for code signing on physical devices
+    DEAD_CODE_STRIPPING: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: YES
 
 targets:
   "PokeWalker Watch App":
@@ -23,7 +27,7 @@ targets:
       path: "PokeWalker Watch App/Info.plist"
       properties:
         CFBundleDisplayName: PokeWalker
-        CFBundleShortVersionString: "2.0.0"
+        CFBundleShortVersionString: "2.0.1"
         CFBundleVersion: "1"
         WKApplication: true
         WKWatchOnly: true
