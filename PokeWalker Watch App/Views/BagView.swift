@@ -28,11 +28,13 @@ struct BagView: View {
                 } else {
                     List(gsm.state.bag, id: \.id) { item in
                         HStack {
-                            Image("UI/item_sprite")
+                            Image(item.spriteName)
                                 .interpolation(.none)
                                 .resizable()
                                 .scaledToFit()
                                 .frame(width: 14, height: 14)
+                                .grayscale(1.0)
+                                .blendMode(.multiply)
                             Text(item.displayName.uppercased())
                                 .pixelFont(size: 6)
                                 .foregroundColor(.lcdInk)

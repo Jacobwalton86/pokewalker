@@ -77,6 +77,29 @@ Add a single `.init(...)` entry to the array in `Pokedex.swift`. No other file n
 - `roads:` encounter pool entries, e.g. `[.viridianForest: .common]`; use `.legendary` rarity for the legendary-roll slot
 - `isStarter: true` to include in starter selection; `isLegendary: true` to mark as legendary
 
+## Adding a new item
+
+Add a single `.init(...)` entry to the `Item.all` array in `Item.swift`. No other file needs changing:
+
+```swift
+Item("myNewItem", "Display Name", "Effect hint", .grantXP(50),
+     roads: [.viridianForest: 3, .route1: 2])
+```
+
+- First string: `rawValue` (unique key, used for `Codable` save/load)
+- Second string: `displayName` (shown in the bag UI)
+- Third string: `effectDescription` (brief hint shown under the name)
+- Fourth argument: `ItemEffect` — one of `.grantXP(Int)`, `.levelUp`, `.evolutionStone`, `.linkCable`, `.increaseHappiness(Int)`
+- `roads:` — map of `RoadID → weight` for the loot pool; omit roads where this item should not appear. `Road.itemPool` is derived automatically from this data.
+
+Then add a named shortcut at the bottom of the `extension Item` block so it can be referenced with dot syntax:
+
+```swift
+static var myNewItem: Item { catalog["myNewItem"]! }
+```
+
+Per-item sprite assets live in `Assets.xcassets/Items/`. Each item ships with its own `<rawValue>.imageset/` folder (currently all show the same placeholder sprite). Drop a PNG into the matching imageset folder when a unique sprite is ready — no code changes needed.
+
 ## Adding a new game action
 
 1. Add a `func` to `GameStateManager` that mutates `state`
@@ -109,15 +132,16 @@ xcodebuild test -scheme PokeWalkerTests -destination "platform=macOS,arch=arm64"
 
 The test target includes `PokeWalker Watch App/Models/` and `Constants.swift` directly — **no `@testable import`**, the types are compiled into the test bundle. `PokemonSpecies._evolution` and `._branchEvolutions` are `internal` (not `private`) so tests can validate raw evolution keys.
 
-Six test suites:
+Seven test suites:
 - **PokedexIntegrityTests** — all 151 Pokémon present, valid names, evolution targets, obtainability, legendary invariants
 - **WalkerPokemonTests** — EXP formula, multi-level jumps, watt modifier tiers, `canEvolveByLevel`, `possibleEvolutionsWithItem`
 - **BattleEngineTests** — catch probability calculations with rarity modifiers
 - **GameStateTests** — `unlockedRoads`, `canUseRadar`, `canUseDowsing` threshold logic
 - **PokemonSpeciesTests** — species loading and `Codable` round-trips
 - **RoadTests** — step-tier encounter filtering (0–999, 1 000–4 999, 5 000+)
+- **ItemTests** — catalog completeness (all cases have non-empty names/descriptions), effect correctness per item, `Codable` round-trips, road pool validity
 
-When adding a new Pokémon or evolution path, run the tests to check Pokédex integrity.
+When adding a new Pokémon or evolution path, run the tests to check Pokédex integrity. When adding a new item, run the tests to verify catalog completeness.
 
 ## What is NOT implemented
 

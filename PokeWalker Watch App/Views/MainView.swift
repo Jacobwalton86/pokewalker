@@ -172,9 +172,9 @@ struct MainView: View {
                 screen = .menu(selection: 1)
             case .menu(let s):
                 screen = s < 6 ? .menu(selection: s + 1) : .walking
-            case .radar, .dowsing, .team:
+            case .radar, .dowsing, .team, .pokedex:
                 pendingButton = .right
-            case .status, .bag, .parameters, .pokedex:
+            case .status, .bag, .parameters:
                 break
             case .evolutionCutscene:
                 pendingButton = .right

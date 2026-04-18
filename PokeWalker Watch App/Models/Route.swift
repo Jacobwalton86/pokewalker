@@ -33,9 +33,19 @@ struct Road: Codable, Identifiable, Equatable {
     let name: String
     let previewImageName: String?
     let wattsRequired: Int
-    let itemPool: [RoadItemDrop]
 
     static func == (lhs: Road, rhs: Road) -> Bool { lhs.id == rhs.id }
+
+    // MARK: Item pool (derived from Item.all — no manual maintenance)
+
+    /// Loot table for this road, assembled from the roadDrops declared on each Item.
+    /// To add an item to this pool, set its roads: weight in Item.all.
+    var itemPool: [RoadItemDrop] {
+        Item.all.compactMap { item in
+            guard let weight = item.roadDrops[self.id] else { return nil }
+            return RoadItemDrop(item: item, weight: weight)
+        }
+    }
 
     // MARK: Legendary (derived from Pokedex — no duplication)
 
@@ -82,13 +92,13 @@ struct Road: Codable, Identifiable, Equatable {
 extension Road {
 
     static let all: [Road] = [
-        Road(id: .viridianForest, name: "Viridian Forest", previewImageName: "route_forests2", wattsRequired: 0,     itemPool: RoadItemDrop.viridianForestPool),
-        Road(id: .route1,         name: "Route 1",         previewImageName: "route_plains2",  wattsRequired: 0,     itemPool: RoadItemDrop.route1Pool),
-        Road(id: .ceruleanCape,   name: "Cerulean Cape",   previewImageName: "route_sea2",     wattsRequired: 0,     itemPool: RoadItemDrop.ceruleanCapePool),
-        Road(id: .mtMoon,         name: "Mt. Moon",        previewImageName: "route_caves2",   wattsRequired: 500,   itemPool: RoadItemDrop.mtMoonPool),
-        Road(id: .lavenderTower,  name: "Lavender Tower",  previewImageName: "route_towns2",   wattsRequired: 1500,  itemPool: RoadItemDrop.lavenderTowerPool),
-        Road(id: .vermilionDocks, name: "Vermilion Docks", previewImageName: "route_city2",    wattsRequired: 3000,  itemPool: RoadItemDrop.vermilionDocksPool),
-        Road(id: .safariZone,     name: "Safari Zone",     previewImageName: "route_paths2",   wattsRequired: 6000,  itemPool: RoadItemDrop.safariZonePool),
-        Road(id: .victoryRoad,    name: "Victory Road",    previewImageName: "route_lakes2",   wattsRequired: 10000, itemPool: RoadItemDrop.victoryRoadPool),
+        Road(id: .viridianForest, name: "Viridian Forest", previewImageName: "route_forests2", wattsRequired: 0),
+        Road(id: .route1,         name: "Route 1",         previewImageName: "route_plains2",  wattsRequired: 0),
+        Road(id: .ceruleanCape,   name: "Cerulean Cape",   previewImageName: "route_sea2",     wattsRequired: 0),
+        Road(id: .mtMoon,         name: "Mt. Moon",        previewImageName: "route_caves2",   wattsRequired: 500),
+        Road(id: .lavenderTower,  name: "Lavender Tower",  previewImageName: "route_towns2",   wattsRequired: 1500),
+        Road(id: .vermilionDocks, name: "Vermilion Docks", previewImageName: "route_city2",    wattsRequired: 3000),
+        Road(id: .safariZone,     name: "Safari Zone",     previewImageName: "route_paths2",   wattsRequired: 6000),
+        Road(id: .victoryRoad,    name: "Victory Road",    previewImageName: "route_lakes2",   wattsRequired: 10000),
     ]
 }

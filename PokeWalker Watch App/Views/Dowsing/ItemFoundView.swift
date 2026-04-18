@@ -13,11 +13,13 @@ struct ItemFoundView: View {
                 .pixelFont(size: 12)
                 .foregroundColor(.walkerRare)
 
-            Image("UI/item_sprite")
+            Image(item.spriteName)
                 .interpolation(.none)
                 .resizable()
                 .scaledToFit()
                 .frame(width: 32, height: 32)
+                .grayscale(1.0)
+                .blendMode(.multiply)
                 .padding(.top, 6)
 
             Text(item.displayName.uppercased())

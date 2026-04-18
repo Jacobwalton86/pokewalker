@@ -1,9 +1,17 @@
 import SwiftUI
 
+// MARK: - DexTab
+
+private enum DexTab { case pokemon, items }
+
 // MARK: - PokedexView
 //
-// Slot 3 of the walker menu. Shows all species sorted by Pokédex number.
-// Left button → back to menu (from list) or back to list (from detail).
+// Slot 3 of the walker menu. Two tabs:
+//   DEX   — all species sorted by Pokédex number; center opens a "where to find" detail.
+//   ITEMS — all obtainable items; center opens a "where to find" detail.
+//
+// Left button → back to menu (from DEX list) or back to DEX list (from ITEMS list) or back to list (from detail).
+// Right button → DEX list → ITEMS list.
 // Center button → open detail (from list) or back to list (from detail).
 
 struct PokedexView: View {
@@ -13,18 +21,26 @@ struct PokedexView: View {
     let onBack: () -> Void
     @Binding var buttonEvent: GameButton?
 
+    @State private var tab: DexTab = .pokemon
     @State private var selectedIndex: Int = 0
     @State private var detailSpecies: PokemonSpecies? = nil
+    @State private var detailItem: Item? = nil
 
     private var caughtSpeciesIDs: Set<String> {
         Set(gsm.state.allCaughtPokemon.map { $0.species.rawValue })
     }
 
-    // MARK: - Sorted species list
+    // MARK: - Sorted data
 
     private let allSpecies: [PokemonSpecies] = {
         Pokedex.all.values.sorted { $0.pokedexNumber < $1.pokedexNumber }
     }()
+
+    private let allItems: [Item] = Item.all
+
+    private var currentCount: Int {
+        tab == .pokemon ? allSpecies.count : allItems.count
+    }
 
     // MARK: - Body
 
@@ -32,9 +48,11 @@ struct PokedexView: View {
         ZStack {
             Color.lcdBg
             if let species = detailSpecies {
-                detailContent(species)
+                pokemonDetailContent(species)
+            } else if let item = detailItem {
+                itemDetailContent(item)
             } else {
-                listContent
+                tabListContent
             }
         }
         .onChange(of: buttonEvent) { _, event in
@@ -44,9 +62,20 @@ struct PokedexView: View {
         }
     }
 
-    // MARK: - List
+    // MARK: - Tab list dispatcher
 
-    private var listContent: some View {
+    @ViewBuilder
+    private var tabListContent: some View {
+        if tab == .pokemon {
+            pokemonListContent
+        } else {
+            itemsListContent
+        }
+    }
+
+    // MARK: - Pokémon list
+
+    private var pokemonListContent: some View {
         CrownSelector(count: allSpecies.count, selectedIndex: $selectedIndex) {
             windowedList(count: allSpecies.count) { i in
                 dexRow(species: allSpecies[i], isSelected: i == selectedIndex)
@@ -93,13 +122,45 @@ struct PokedexView: View {
         .padding(.horizontal, 6)
     }
 
-    // MARK: - Detail
+    // MARK: - Items list
 
-    private func detailContent(_ species: PokemonSpecies) -> some View {
+    private var itemsListContent: some View {
+        CrownSelector(count: allItems.count, selectedIndex: $selectedIndex) {
+            windowedList(count: allItems.count) { i in
+                itemRow(item: allItems[i], isSelected: i == selectedIndex)
+            }
+        }
+    }
+
+    private func itemRow(item: Item, isSelected: Bool) -> some View {
+        HStack(spacing: 4) {
+            Image(item.spriteName)
+                .interpolation(.none)
+                .resizable()
+                .scaledToFit()
+                .frame(width: SpriteConstants.smallWidth, height: SpriteConstants.smallHeight)
+                .grayscale(1.0)
+                .blendMode(.multiply)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.displayName.uppercased())
+                    .pixelFont(size: 5)
+                    .foregroundColor(isSelected ? .lcdInk : .lcdDim)
+                Text(item.effectDescription)
+                    .pixelFont(size: 5)
+                    .foregroundColor(.lcdDim)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 6)
+    }
+
+    // MARK: - Pokémon detail
+
+    private func pokemonDetailContent(_ species: PokemonSpecies) -> some View {
         ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 5) {
 
-                // Header: sprite + name/number
                 HStack(alignment: .center, spacing: 6) {
                     PixelSpriteView(
                         imageName: species.spriteName,
@@ -123,9 +184,8 @@ struct PokedexView: View {
                     .frame(height: 1)
                     .padding(.horizontal, 6)
 
-                // Obtain methods
                 VStack(alignment: .leading, spacing: 4) {
-                    ForEach(obtainMethods(for: species), id: \.self) { line in
+                    ForEach(obtainMethodsForPokemon(species), id: \.self) { line in
                         Text("• \(line)")
                             .pixelFont(size: 5)
                             .foregroundColor(.lcdInk)
@@ -138,23 +198,65 @@ struct PokedexView: View {
         }
     }
 
-    // MARK: - Obtain methods
+    // MARK: - Item detail
 
-    private func obtainMethods(for species: PokemonSpecies) -> [String] {
+    private func itemDetailContent(_ item: Item) -> some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 5) {
+
+                HStack(alignment: .center, spacing: 8) {
+                    Image(item.spriteName)
+                        .interpolation(.none)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 22, height: 22)
+                        .grayscale(1.0)
+                        .blendMode(.multiply)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.displayName.uppercased())
+                            .pixelFont(size: 7)
+                            .foregroundColor(.lcdInk)
+                        Text(item.effectDescription)
+                            .pixelFont(size: 6)
+                            .foregroundColor(.lcdDim)
+                    }
+                }
+                .padding(.top, 4)
+                .padding(.horizontal, 6)
+
+                Rectangle()
+                    .fill(Color.lcdLine)
+                    .frame(height: 1)
+                    .padding(.horizontal, 6)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(obtainMethodsForItem(item), id: \.self) { line in
+                        Text("• \(line)")
+                            .pixelFont(size: 5)
+                            .foregroundColor(.lcdInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.horizontal, 6)
+                .padding(.bottom, 6)
+            }
+        }
+    }
+
+    // MARK: - Obtain methods (Pokémon)
+
+    private func obtainMethodsForPokemon(_ species: PokemonSpecies) -> [String] {
         var lines: [String] = []
 
-        // Starter
         if species.isStarter {
             lines.append("STARTER POKEMON")
         }
 
-        // Wild encounters on roads
         let roadLines = species.roads
             .sorted { roadName($0.key) < roadName($1.key) }
             .map { (roadID, rarity) in "\(roadName(roadID).uppercased()) (\(rarityLabel(rarity)))" }
         lines.append(contentsOf: roadLines)
 
-        // Evolution predecessors
         for (from, condition) in predecessors(of: species) {
             switch condition {
             case .level(let lvl):
@@ -170,6 +272,16 @@ struct PokedexView: View {
 
         return lines
     }
+
+    // MARK: - Obtain methods (Item)
+
+    private func obtainMethodsForItem(_ item: Item) -> [String] {
+        let roads = Road.all.filter { $0.itemPool.contains(where: { $0.item == item }) }
+        if roads.isEmpty { return ["UNKNOWN"] }
+        return roads.map { $0.name.uppercased() }
+    }
+
+    // MARK: - Helpers
 
     private func predecessors(of species: PokemonSpecies) -> [(from: PokemonSpecies, condition: EvolutionCondition)] {
         var result: [(from: PokemonSpecies, condition: EvolutionCondition)] = []
@@ -234,21 +346,44 @@ struct PokedexView: View {
     // MARK: - Button handling
 
     private func handleButton(_ event: GameButton) {
+        // In a detail view: left/center always go back to the list
+        if detailSpecies != nil || detailItem != nil {
+            switch event {
+            case .left, .center:
+                detailSpecies = nil
+                detailItem = nil
+            default:
+                break
+            }
+            return
+        }
+
+        // In list view
         switch event {
         case .left:
-            if detailSpecies != nil {
-                detailSpecies = nil
+            if tab == .items {
+                tab = .pokemon
+                selectedIndex = 0
             } else {
                 onBack()
             }
+
+        case .right:
+            if tab == .pokemon {
+                tab = .items
+                selectedIndex = 0
+            }
+
         case .center:
-            if detailSpecies != nil {
-                detailSpecies = nil
-            } else {
+            if tab == .pokemon {
                 guard !allSpecies.isEmpty else { return }
                 detailSpecies = allSpecies[max(0, min(selectedIndex, allSpecies.count - 1))]
+            } else {
+                guard !allItems.isEmpty else { return }
+                detailItem = allItems[max(0, min(selectedIndex, allItems.count - 1))]
             }
-        case .right, .centerLong:
+
+        case .centerLong:
             break
         }
     }

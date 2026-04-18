@@ -32,13 +32,14 @@ xcodebuild test \
   CODE_SIGNING_ALLOWED=NO
 ```
 
-Six test suites:
+Seven test suites:
 - **PokedexIntegrityTests** — all 151 Pokémon present, canonical names, valid evolution targets, obtainability graph, ascending level thresholds in 3-stage lines, legendary rarity invariants
 - **WalkerPokemonTests** — EXP formula, multi-level jumps, watt modifier tiers, `canEvolveByLevel`, `possibleEvolutionsWithItem`
 - **BattleEngineTests** — catch probability calculations with rarity modifiers
 - **GameStateTests** — `unlockedRoads`, `canUseRadar`, `canUseDowsing` threshold logic
 - **PokemonSpeciesTests** — species loading and `Codable` round-trips
 - **RoadTests** — step-tier encounter filtering (0–999, 1 000–4 999, 5 000+)
+- **ItemTests** — catalog completeness, effect correctness, `Codable` round-trips, road pool validity
 
 ## CI
 
@@ -79,7 +80,7 @@ PokeWalker Watch App/
 | `Pokedex.swift` | All 151 Gen-1 species data — one `.init(...)` entry per Pokémon, no duplication |
 | `Battle.swift` | Pure stateless battle logic (`BattleEngine`) and phase/action enums |
 | `Route.swift` | 8 roads with encounter pools, item pools, and step-tier unlock rules |
-| `Item.swift` | 14 item types with effects and per-road loot tables |
+| `Item.swift` | 14 item types — `Item.all` is the single source of truth; each entry declares name, effect, and road loot weights in one `.init(...)` line |
 
 **Rule:** models never import SwiftUI and carry no view state.
 

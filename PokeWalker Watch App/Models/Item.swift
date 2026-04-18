@@ -2,7 +2,7 @@ import Foundation
 
 // MARK: - Item effect category
 
-enum ItemEffect {
+enum ItemEffect: Equatable {
     case grantXP(Int)
     case levelUp
     case evolutionStone
@@ -10,90 +10,154 @@ enum ItemEffect {
     case increaseHappiness(Int)
 }
 
-// MARK: - Item enum
+// MARK: - Item
+//
+// A single source of truth for all item data — mirrors how Pokedex.swift works.
+// To add a new item: one .init(...) entry in Item.all — nothing else.
+// Road loot weights live on the item itself; Road.itemPool derives from them automatically.
 
-enum Item: String, Codable, CaseIterable, Identifiable {
+struct Item: Identifiable {
 
-    // XP items
-    case xcandyS        // +100 XP
-    case xcandyM        // +500 XP
-    case xcandyL        // +2000 XP
-    case rareCandy      // +1 level
-
-    // Evolution stones
-    case firestone
-    case waterstone
-    case thunderstone
-    case leafstone
-    case moonstone
-
-    // Link Cable (replaces trade evolution)
-    case linkCable
-
-    // Happiness gifts (give to active Pokémon)
-    case nugget
-    case stardust
-    case bigPearl
-    case tinymushroom
-
+    let rawValue: String
     var id: String { rawValue }
 
-    var displayName: String {
-        switch self {
-        case .xcandyS:     return "XP Candy S"
-        case .xcandyM:     return "XP Candy M"
-        case .xcandyL:     return "XP Candy L"
-        case .rareCandy:   return "Rare Candy"
-        case .firestone:   return "Fire Stone"
-        case .waterstone:  return "Water Stone"
-        case .thunderstone: return "Thunder Stone"
-        case .leafstone:   return "Leaf Stone"
-        case .moonstone:   return "Moon Stone"
-        case .linkCable:   return "Link Cable"
-        case .nugget:      return "Nugget"
-        case .stardust:    return "Stardust"
-        case .bigPearl:    return "Big Pearl"
-        case .tinymushroom: return "Tiny Mushroom"
-        }
-    }
+    let displayName: String
+    let effectDescription: String
+    let effect: ItemEffect
 
-    var effectDescription: String {
-        switch self {
-        case .xcandyS:     return "+100 XP"
-        case .xcandyM:     return "+500 XP"
-        case .xcandyL:     return "+2000 XP"
-        case .rareCandy:   return "+1 Level"
-        case .firestone:   return "Fire Stone"
-        case .waterstone:  return "Water Stone"
-        case .thunderstone: return "Thunder Stone"
-        case .leafstone:   return "Leaf Stone"
-        case .moonstone:   return "Moon Stone"
-        case .linkCable:   return "Trade Evolution"
-        case .nugget:      return "+20 HAPPY"
-        case .stardust:    return "+10 HAPPY"
-        case .bigPearl:    return "+15 HAPPY"
-        case .tinymushroom: return "+5 HAPPY"
-        }
-    }
+    /// Asset catalog name for this item's sprite (e.g. "Items/firestone").
+    /// Each item ships with its own imageset under Assets.xcassets/Items/.
+    let spriteName: String
 
-    var effect: ItemEffect {
-        switch self {
-        case .xcandyS:     return .grantXP(100)
-        case .xcandyM:     return .grantXP(500)
-        case .xcandyL:     return .grantXP(2000)
-        case .rareCandy:   return .levelUp
-        case .firestone, .waterstone, .thunderstone, .leafstone, .moonstone:
-            return .evolutionStone
-        case .linkCable:   return .linkCable
-        case .nugget:       return .increaseHappiness(20)
-        case .stardust:     return .increaseHappiness(10)
-        case .bigPearl:     return .increaseHappiness(15)
-        case .tinymushroom: return .increaseHappiness(5)
-        }
-    }
+    /// Weight of this item in each road's loot pool.
+    /// Roads not listed here do not drop this item.
+    let roadDrops: [RoadID: Int]
 
-    /// All items share the single Pokéwalker item sprite
-    var spriteName: String { "UI/item_sprite" }
+    init(
+        _ rawValue: String,
+        _ displayName: String,
+        _ effectDescription: String,
+        _ effect: ItemEffect,
+        roads: [RoadID: Int] = [:]
+    ) {
+        self.rawValue         = rawValue
+        self.displayName      = displayName
+        self.effectDescription = effectDescription
+        self.effect           = effect
+        self.spriteName       = "Items/\(rawValue)"
+        self.roadDrops        = roads
+    }
+}
+
+// MARK: - Item catalog
+//
+// Add one line here to introduce a new item — no other file needs to change
+// (unless you also want it in a road's loot pool, in which case add its RoadID weight below).
+
+extension Item {
+
+    // ── single source of truth ────────────────────────────────────────────────
+    static let all: [Item] = [
+
+        // XP items
+        Item("xcandyS",     "XP Candy S",    "+100 XP",         .grantXP(100),
+             roads: [.viridianForest: 8, .route1: 8, .ceruleanCape: 8, .mtMoon: 8]),
+
+        Item("xcandyM",     "XP Candy M",    "+500 XP",         .grantXP(500),
+             roads: [.ceruleanCape: 4, .mtMoon: 4, .lavenderTower: 6, .vermilionDocks: 6, .safariZone: 4]),
+
+        Item("xcandyL",     "XP Candy L",    "+2000 XP",        .grantXP(2000),
+             roads: [.lavenderTower: 2, .vermilionDocks: 2, .safariZone: 3, .victoryRoad: 4]),
+
+        Item("rareCandy",   "Rare Candy",    "+1 Level",        .levelUp,
+             roads: [.victoryRoad: 1]),
+
+        // Evolution stones
+        Item("firestone",   "Fire Stone",    "Fire Stone",      .evolutionStone,
+             roads: [.vermilionDocks: 1, .safariZone: 1, .victoryRoad: 1]),
+
+        Item("waterstone",  "Water Stone",   "Water Stone",     .evolutionStone,
+             roads: [.ceruleanCape: 1, .vermilionDocks: 1, .safariZone: 1, .victoryRoad: 1]),
+
+        Item("thunderstone", "Thunder Stone", "Thunder Stone",  .evolutionStone,
+             roads: [.lavenderTower: 1, .safariZone: 1, .victoryRoad: 1]),
+
+        Item("leafstone",   "Leaf Stone",    "Leaf Stone",      .evolutionStone,
+             roads: [.route1: 1, .safariZone: 1, .victoryRoad: 1]),
+
+        Item("moonstone",   "Moon Stone",    "Moon Stone",      .evolutionStone,
+             roads: [.viridianForest: 1, .mtMoon: 1, .lavenderTower: 1, .victoryRoad: 1]),
+
+        // Link Cable (replaces trade evolution)
+        Item("linkCable",   "Link Cable",    "Trade Evolution", .linkCable,
+             roads: [.victoryRoad: 1]),
+
+        // Happiness gifts
+        Item("nugget",      "Nugget",        "+20 HAPPY",       .increaseHappiness(20),
+             roads: [.vermilionDocks: 3, .victoryRoad: 2]),
+
+        Item("stardust",    "Stardust",      "+10 HAPPY",       .increaseHappiness(10),
+             roads: [.ceruleanCape: 3, .mtMoon: 3, .lavenderTower: 3]),
+
+        Item("bigPearl",    "Big Pearl",     "+15 HAPPY",       .increaseHappiness(15),
+             roads: [.safariZone: 3, .victoryRoad: 2]),
+
+        Item("tinymushroom", "Tiny Mushroom", "+5 HAPPY",       .increaseHappiness(5),
+             roads: [.viridianForest: 3, .route1: 3]),
+    ]
+
+    // ── O(1) lookup by rawValue ───────────────────────────────────────────────
+
+    static let catalog: [String: Item] = Dictionary(
+        uniqueKeysWithValues: all.map { ($0.rawValue, $0) }
+    )
+
+    // ── Named shortcuts — used by Pokedex.swift evolution wiring and views ────
+    // Syntax (.thunderstone, .waterstone …) stays identical to the old enum.
+
+    static var xcandyS:      Item { catalog["xcandyS"]! }
+    static var xcandyM:      Item { catalog["xcandyM"]! }
+    static var xcandyL:      Item { catalog["xcandyL"]! }
+    static var rareCandy:    Item { catalog["rareCandy"]! }
+    static var firestone:    Item { catalog["firestone"]! }
+    static var waterstone:   Item { catalog["waterstone"]! }
+    static var thunderstone: Item { catalog["thunderstone"]! }
+    static var leafstone:    Item { catalog["leafstone"]! }
+    static var moonstone:    Item { catalog["moonstone"]! }
+    static var linkCable:    Item { catalog["linkCable"]! }
+    static var nugget:       Item { catalog["nugget"]! }
+    static var stardust:     Item { catalog["stardust"]! }
+    static var bigPearl:     Item { catalog["bigPearl"]! }
+    static var tinymushroom: Item { catalog["tinymushroom"]! }
+}
+
+// MARK: - Equatable & Hashable (identity = rawValue)
+
+extension Item: Equatable {
+    static func == (lhs: Item, rhs: Item) -> Bool { lhs.rawValue == rhs.rawValue }
+}
+
+extension Item: Hashable {
+    func hash(into hasher: inout Hasher) { hasher.combine(rawValue) }
+}
+
+// MARK: - Codable (serialises as a plain string, mirrors PokemonSpecies)
+
+extension Item: Codable {
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let item = Item.catalog[raw] else {
+            throw DecodingError.dataCorruptedError(
+                in: try decoder.singleValueContainer(),
+                debugDescription: "Unknown item '\(raw)' — add it to Item.all in Item.swift"
+            )
+        }
+        self = item
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+    }
 }
 
 // MARK: - Weighted item drop (for road loot tables)
@@ -116,77 +180,4 @@ struct RoadItemDrop: Codable, Identifiable {
         }
         return pool.last?.item
     }
-}
-
-// MARK: - Road item pools
-
-extension RoadItemDrop {
-
-    // Weights: xcandyS=8, xcandyM=4, xcandyL=2, rareCandy=1,
-    //          any stone=1, linkCable=1, collectibles=3
-
-    static let viridianForestPool: [RoadItemDrop] = [
-        .init(item: .xcandyS,    weight: 8),
-        .init(item: .tinymushroom, weight: 3),
-        .init(item: .moonstone,  weight: 1),
-    ]
-
-    static let route1Pool: [RoadItemDrop] = [
-        .init(item: .xcandyS,    weight: 8),
-        .init(item: .tinymushroom, weight: 3),
-        .init(item: .leafstone,  weight: 1),
-    ]
-
-    static let ceruleanCapePool: [RoadItemDrop] = [
-        .init(item: .xcandyS,    weight: 8),
-        .init(item: .xcandyM,    weight: 4),
-        .init(item: .waterstone, weight: 1),
-        .init(item: .stardust,   weight: 3),
-    ]
-
-    static let mtMoonPool: [RoadItemDrop] = [
-        .init(item: .xcandyS,    weight: 8),
-        .init(item: .xcandyM,    weight: 4),
-        .init(item: .moonstone,  weight: 1),
-        .init(item: .stardust,   weight: 3),
-    ]
-
-    static let lavenderTowerPool: [RoadItemDrop] = [
-        .init(item: .xcandyM,    weight: 6),
-        .init(item: .xcandyL,    weight: 2),
-        .init(item: .thunderstone, weight: 1),
-        .init(item: .moonstone,  weight: 1),
-        .init(item: .stardust,   weight: 3),
-    ]
-
-    static let vermilionDocksPool: [RoadItemDrop] = [
-        .init(item: .xcandyM,    weight: 6),
-        .init(item: .xcandyL,    weight: 2),
-        .init(item: .firestone,  weight: 1),
-        .init(item: .waterstone, weight: 1),
-        .init(item: .nugget,     weight: 3),
-    ]
-
-    static let safariZonePool: [RoadItemDrop] = [
-        .init(item: .xcandyM,    weight: 4),
-        .init(item: .xcandyL,    weight: 3),
-        .init(item: .firestone,  weight: 1),
-        .init(item: .waterstone, weight: 1),
-        .init(item: .thunderstone, weight: 1),
-        .init(item: .leafstone,  weight: 1),
-        .init(item: .bigPearl,   weight: 3),
-    ]
-
-    static let victoryRoadPool: [RoadItemDrop] = [
-        .init(item: .xcandyL,    weight: 4),
-        .init(item: .rareCandy,  weight: 1),
-        .init(item: .firestone,  weight: 1),
-        .init(item: .waterstone, weight: 1),
-        .init(item: .thunderstone, weight: 1),
-        .init(item: .leafstone,  weight: 1),
-        .init(item: .moonstone,  weight: 1),
-        .init(item: .linkCable,  weight: 1),
-        .init(item: .nugget,     weight: 2),
-        .init(item: .bigPearl,   weight: 2),
-    ]
 }
