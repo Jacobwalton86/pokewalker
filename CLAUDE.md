@@ -62,7 +62,11 @@ Swift version: **6.0** (strict concurrency enabled). Xcode 26+, watchOS 26+ depl
 
 1. Add a case to `WalkerScreen` in `MainView.swift`
 2. Add a branch in `lcdContent(lcdInnerH:screenW:)`
-3. Handle the three button methods (`leftButtonTapped`, `centerButtonTapped`, `rightButtonTapped`)
+3. Handle the three button methods (`leftButtonTapped`, `centerButtonTapped`, `rightButtonTapped`) and optionally `centerButtonLongPressed`
+
+`GameButton` has four cases: `.left`, `.center`, `.right`, `.centerLong` (long-press on the center button). `centerLong` is currently used by the Team and Radar screens.
+
+Screens can carry associated values — e.g. `.evolutionCutscene(from: PokemonSpecies, to: PokemonSpecies)` — when the screen needs parameters that shouldn't live in `GameStateManager`. Evolution cutscenes are triggered by `GameStateManager.pendingEvolution` and observed by `MainView`.
 
 ## Adding a new Pokémon
 
@@ -79,9 +83,21 @@ Add a single `.init(...)` entry to the array in `Pokedex.swift`. No other file n
 2. Call it from the relevant view
 3. Save is automatic (debounced 2 s `Task`)
 
-## Assets (not in repo)
+## Assets
 
-Sprites live in `Assets.xcassets/Sprites/`. Naming pattern: `NNN_static`, `NNN_walk_0`, `NNN_walk_1` (zero-padded Pokédex number). App compiles without them but sprites appear blank. The pixel font `PressStart2P-Regular.ttf` must be in `Resources/Fonts/`.
+Sprites are included in the repository in `Assets.xcassets/Sprites/`. Naming pattern: `NNN_static`, `NNN_walk_0`, `NNN_walk_1` (zero-padded Pokédex number). The pixel font `PressStart2P-Regular.ttf` is in `Resources/Fonts/`.
+
+To regenerate or update sprites, use `uv run scripts/download_sprites.py` (never `pip install` or `python` directly). If new libraries need to be installed, use `uv add [library-name]`.
+
+## Python scripts
+
+Any Python tooling in this repo must be run via `uv`:
+
+```bash
+uv run scripts/download_sprites.py
+```
+
+Never use `pip install` globally or invoke `python`/`python3` directly.
 
 ## Tests
 
@@ -92,6 +108,14 @@ xcodebuild test -scheme PokeWalkerTests -destination "platform=macOS,arch=arm64"
 ```
 
 The test target includes `PokeWalker Watch App/Models/` and `Constants.swift` directly — **no `@testable import`**, the types are compiled into the test bundle. `PokemonSpecies._evolution` and `._branchEvolutions` are `internal` (not `private`) so tests can validate raw evolution keys.
+
+Six test suites:
+- **PokedexIntegrityTests** — all 151 Pokémon present, valid names, evolution targets, obtainability, legendary invariants
+- **WalkerPokemonTests** — EXP formula, multi-level jumps, watt modifier tiers, `canEvolveByLevel`, `possibleEvolutionsWithItem`
+- **BattleEngineTests** — catch probability calculations with rarity modifiers
+- **GameStateTests** — `unlockedRoads`, `canUseRadar`, `canUseDowsing` threshold logic
+- **PokemonSpeciesTests** — species loading and `Codable` round-trips
+- **RoadTests** — step-tier encounter filtering (0–999, 1 000–4 999, 5 000+)
 
 When adding a new Pokémon or evolution path, run the tests to check Pokédex integrity.
 
@@ -133,3 +157,4 @@ The main walking screen already follows this pattern. Use fixed `SpriteConstants
 - **`BattlePhase` is a local state machine in `PokeRadarView`, not in `GameStateManager`** — battle data is transient, not persisted.
 - **Stone evolutions are deterministic** — each stone maps to exactly one target (e.g. Water Stone → Vaporeon). There is no choice screen; `useItemOnActivePokemon` resolves the target via `possibleEvolutionsWithItem` and evolves immediately.
 - **`state.activePokemon` must always be kept in sync with `allCaughtPokemon`** via `syncActivePokemonInCollection()` after any mutation.
+- **Evolution cutscenes use `pendingEvolution`, not a screen parameter alone.** `GameStateManager` sets `pendingEvolution` when a level-up triggers evolution; `MainView` observes it and transitions to `.evolutionCutscene(from:to:)`. Clear `pendingEvolution` after the cutscene completes.
