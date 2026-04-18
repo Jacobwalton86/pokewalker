@@ -8,6 +8,7 @@ enum WalkerScreen: Equatable {
     case menu(selection: Int)   // 1 = Radar … 6 = Parameters
     case radar
     case dowsing
+    case pokedex
     case status
     case bag
     case team
@@ -19,6 +20,7 @@ enum WalkerScreen: Equatable {
         case (.menu(let a), .menu(let b)): return a == b
         case (.radar, .radar): return true
         case (.dowsing, .dowsing): return true
+        case (.pokedex, .pokedex): return true
         case (.status, .status): return true
         case (.bag, .bag): return true
         case (.team, .team): return true
@@ -124,7 +126,7 @@ struct MainView: View {
                 screen = .menu(selection: 6)
             case .menu(let s):
                 screen = s > 1 ? .menu(selection: s - 1) : .walking
-            case .radar, .dowsing, .team, .parameters:
+            case .radar, .dowsing, .team, .parameters, .pokedex:
                 pendingButton = .left
             case .status, .bag:
                 screen = .menu(selection: lastMenuSelection)
@@ -142,7 +144,7 @@ struct MainView: View {
                 screen = .menu(selection: 3)
             case .menu(let s):
                 executeMenuSelection(s)
-            case .radar, .dowsing, .team, .parameters:
+            case .radar, .dowsing, .team, .parameters, .pokedex:
                 pendingButton = .center
             case .status, .bag:
                 screen = .walking
@@ -172,7 +174,7 @@ struct MainView: View {
                 screen = s < 6 ? .menu(selection: s + 1) : .walking
             case .radar, .dowsing, .team:
                 pendingButton = .right
-            case .status, .bag, .parameters:
+            case .status, .bag, .parameters, .pokedex:
                 break
             case .evolutionCutscene:
                 pendingButton = .right
@@ -185,6 +187,7 @@ struct MainView: View {
         switch selection {
         case 1: destination = .radar
         case 2: destination = .dowsing
+        case 3: destination = .pokedex
         case 4: destination = .status
         case 5: destination = .team
         case 6: destination = .parameters
@@ -215,6 +218,10 @@ struct MainView: View {
 
         case .dowsing:
             DowsingView(onBack: { goTo(.walking) }, buttonEvent: $pendingButton)
+                .transition(.opacity)
+
+        case .pokedex:
+            PokedexView(onBack: { goTo(.menu(selection: lastMenuSelection)) }, buttonEvent: $pendingButton)
                 .transition(.opacity)
 
         case .status:

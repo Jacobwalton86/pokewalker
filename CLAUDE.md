@@ -2,7 +2,10 @@
 
 ## Documentation maintenance
 
-**MANDATORY:** After any change, check out if `README.md` and `CLAUDE.md` need to be updated. In particular if the changes introduce a new architectural pattern, modify the navigation model, add a new subsystem, or establish a new design convention — update both `CLAUDE.md` and `README.md` to reflect it. This includes but is not limited to:
+> [!IMPORTANT]
+> **After every task — without exception — re-read `README.md` and `CLAUDE.md` and update any section that is no longer accurate.** Do not wait for the user to ask. A task is not complete until the docs reflect the current state of the code.
+
+This applies whenever changes introduce a new architectural pattern, modify the navigation model, add a new subsystem, or establish a new design convention. This includes but is not limited to:
 
 - New `@MainActor` managers or singletons
 - New screen routing cases in `WalkerScreen`
@@ -76,7 +79,6 @@ Sprites live in `Assets.xcassets/Sprites/`. Naming pattern: `NNN_static`, `NNN_w
 
 ## What is NOT implemented
 
-- Menu slot 3 ("CONNECTION") is reserved/disabled
 - No test targets exist
 - No companion iOS app
 

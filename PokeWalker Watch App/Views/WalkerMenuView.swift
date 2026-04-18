@@ -11,7 +11,7 @@ struct WalkerMenuItem {
 private let menuItems: [WalkerMenuItem] = [
     WalkerMenuItem(index: 1, assetName: "UI/menu_radar",    label: "POKÉ RADAR",  implemented: true),
     WalkerMenuItem(index: 2, assetName: "UI/menu_dowsing",  label: "DOWSING",     implemented: true),
-    WalkerMenuItem(index: 3, assetName: "UI/menu_connect",  label: "CONNECTION",  implemented: false),
+    WalkerMenuItem(index: 3, assetName: "UI/menu_pokedex",  label: "POKÉDEX",     implemented: true),
     WalkerMenuItem(index: 4, assetName: "UI/menu_trainer",  label: "INFOS",       implemented: true),
     WalkerMenuItem(index: 5, assetName: "UI/menu_pokemon",  label: "IN TEAM",     implemented: true),
     WalkerMenuItem(index: 6, assetName: "UI/menu_settings", label: "PARAMETERS",  implemented: true),
