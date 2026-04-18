@@ -79,16 +79,21 @@ jobs:
               | sed 's/.*: *"\(.*\)"/\1/'
           }
 
+          version_gt() {
+            # Returns true if $1 is strictly greater than $2 (semver-aware sort).
+            [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | tail -1)" = "$1" ]
+          }
+
           PR_VERSION=$(extract_version HEAD)
           BASE_VERSION=$(extract_version "origin/${{ github.base_ref }}")
 
           echo "Base version : $BASE_VERSION"
           echo "PR version   : $PR_VERSION"
 
-          if [ "$PR_VERSION" = "$BASE_VERSION" ]; then
+          if ! version_gt "$PR_VERSION" "$BASE_VERSION"; then
             echo ""
-            echo "ERROR: CFBundleShortVersionString in project.yml is still '$PR_VERSION'."
-            echo "Bump the version before merging (e.g. 1.0 → 1.1)."
+            echo "ERROR: CFBundleShortVersionString must be bumped higher than '$BASE_VERSION' (got '$PR_VERSION')."
+            echo "Bump the version before merging (e.g. 2.0.0 → 2.0.1)."
             exit 1
           fi
 
