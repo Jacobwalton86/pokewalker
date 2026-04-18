@@ -54,45 +54,61 @@ final class BattleEngineTests: XCTestCase {
         }
     }
 
-    // MARK: - catchProbability: exact values
+    // MARK: - catchProbability: formula correctness
+    //
+    // Each test verifies that the right base constant is selected for each HP slot
+    // and that the rarity modifier is applied correctly — without pinning the
+    // constant values themselves. Rebalancing Constants.swift won't break these.
 
-    func testCatchProbabilityHP1Common() {
-        // 0.90 × 1.0 = 0.90
+    private func expected(base: Double, modifier: Double) -> Double {
+        min(base * modifier, BattleConstants.catchProbabilityCap)
+    }
+
+    func testCatchProbabilityHP1UsesCorrectBase() {
         XCTAssertEqual(
             BattleEngine.catchProbability(wildHP: 1, rarity: .common),
-            0.90, accuracy: 0.0001
+            expected(base: BattleConstants.catchProbHP1, modifier: BattleConstants.catchModifierCommon),
+            accuracy: 0.0001
         )
     }
 
-    func testCatchProbabilityHP2Common() {
-        // 0.65 × 1.0 = 0.65
+    func testCatchProbabilityHP2UsesCorrectBase() {
         XCTAssertEqual(
             BattleEngine.catchProbability(wildHP: 2, rarity: .common),
-            0.65, accuracy: 0.0001
+            expected(base: BattleConstants.catchProbHP2, modifier: BattleConstants.catchModifierCommon),
+            accuracy: 0.0001
         )
     }
 
-    func testCatchProbabilityHP3Common() {
-        // 0.40 × 1.0 = 0.40
+    func testCatchProbabilityHP3UsesCorrectBase() {
         XCTAssertEqual(
             BattleEngine.catchProbability(wildHP: 3, rarity: .common),
-            0.40, accuracy: 0.0001
+            expected(base: BattleConstants.catchProbHP3, modifier: BattleConstants.catchModifierCommon),
+            accuracy: 0.0001
         )
     }
 
-    func testCatchProbabilityHP4Common() {
-        // 0.20 × 1.0 = 0.20
+    func testCatchProbabilityHP4UsesCorrectBase() {
         XCTAssertEqual(
             BattleEngine.catchProbability(wildHP: 4, rarity: .common),
-            0.20, accuracy: 0.0001
+            expected(base: BattleConstants.catchProbHP4, modifier: BattleConstants.catchModifierCommon),
+            accuracy: 0.0001
         )
     }
 
-    func testCatchProbabilityHP1Rare() {
-        // 0.90 × 0.5 = 0.45
+    func testCatchProbabilityAppliesRareModifier() {
         XCTAssertEqual(
             BattleEngine.catchProbability(wildHP: 1, rarity: .rare),
-            0.45, accuracy: 0.0001
+            expected(base: BattleConstants.catchProbHP1, modifier: BattleConstants.catchModifierRare),
+            accuracy: 0.0001
+        )
+    }
+
+    func testCatchProbabilityAppliesVeryCommonModifier() {
+        XCTAssertEqual(
+            BattleEngine.catchProbability(wildHP: 2, rarity: .veryCommon),
+            expected(base: BattleConstants.catchProbHP2, modifier: BattleConstants.catchModifierVeryCommon),
+            accuracy: 0.0001
         )
     }
 
