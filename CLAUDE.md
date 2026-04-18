@@ -34,6 +34,12 @@ xcodebuild -scheme "PokeWalker Watch App" \
 
 > **MANDATORY:** Run the build command after every code change — no exceptions. Do not report a task as complete unless the build output ends with `** BUILD SUCCEEDED **`. If it fails, fix all errors before responding to the user.
 
+> **MANDATORY:** After every code change that touches `Models/`, `Constants.swift`, or `PokeWalkerTests/`, also run the test suite. Do not report a task as complete unless all tests pass.
+>
+> ```bash
+> xcodebuild test -scheme PokeWalkerTests -destination "platform=macOS,arch=arm64" CODE_SIGNING_ALLOWED=NO 2>&1 | tail -5
+> ```
+
 Swift version: **6.0** (strict concurrency enabled). Xcode 26+, watchOS 26+ deployment target.
 
 ## Key architecture rules

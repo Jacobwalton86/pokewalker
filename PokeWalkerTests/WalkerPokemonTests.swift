@@ -196,4 +196,26 @@ final class WalkerPokemonTests: XCTestCase {
         let raichu = WalkerPokemon(species: Pokedex.all["raichu"]!, level: 30)
         XCTAssertTrue(raichu.possibleEvolutionsWithItem(.thunderstone).isEmpty)
     }
+
+    // MARK: - Initialiser
+
+    func testInitialExpMatchesStartingLevel() {
+        // The default init sets level = 5; exp must equal expForLevel(5) = 125.
+        let mon = bulbasaur
+        XCTAssertEqual(mon.exp, PokemonSpecies.expForLevel(mon.level),
+                       "initial exp should match expForLevel(startingLevel)")
+    }
+
+    func testInitWithExplicitLevelSetsMatchingExp() {
+        let mon = WalkerPokemon(species: Pokedex.all["bulbasaur"]!, level: 20)
+        XCTAssertEqual(mon.exp, PokemonSpecies.expForLevel(20))
+    }
+
+    // MARK: - levelProgress at max level
+
+    func testLevelProgressAtMaxLevelIsInValidRange() {
+        // At max level exp can still accumulate, but the progress value must stay non-negative.
+        let mon = WalkerPokemon(species: Pokedex.all["bulbasaur"]!, level: GameConstants.maxLevel)
+        XCTAssertGreaterThanOrEqual(mon.levelProgress, 0.0)
+    }
 }
