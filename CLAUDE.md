@@ -77,9 +77,20 @@ Add a single `.init(...)` entry to the array in `Pokedex.swift`. No other file n
 
 Sprites live in `Assets.xcassets/Sprites/`. Naming pattern: `NNN_static`, `NNN_walk_0`, `NNN_walk_1` (zero-padded Pokédex number). App compiles without them but sprites appear blank. The pixel font `PressStart2P-Regular.ttf` must be in `Resources/Fonts/`.
 
+## Tests
+
+Unit tests live in `PokeWalkerTests/` and compile on macOS (no simulator needed). Run them with:
+
+```bash
+xcodebuild test -scheme PokeWalkerTests -destination "platform=macOS,arch=arm64" CODE_SIGNING_ALLOWED=NO
+```
+
+The test target includes `PokeWalker Watch App/Models/` and `Constants.swift` directly — **no `@testable import`**, the types are compiled into the test bundle. `PokemonSpecies._evolution` and `._branchEvolutions` are `internal` (not `private`) so tests can validate raw evolution keys.
+
+When adding a new Pokémon or evolution path, run the tests to check Pokédex integrity.
+
 ## What is NOT implemented
 
-- No test targets exist
 - No companion iOS app
 
 ## Constants

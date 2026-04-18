@@ -34,8 +34,8 @@ struct PokemonSpecies: Identifiable {
 
     // Stored as strings to avoid circular initialization (species referencing other species)
     private let _displayName: String?
-    private let _evolution: (into: String, condition: EvolutionCondition)?
-    private let _branchEvolutions: [(into: String, stone: Item)]
+    let _evolution: (into: String, condition: EvolutionCondition)?
+    let _branchEvolutions: [(into: String, stone: Item)]
 
     init(
         _ rawValue: String,

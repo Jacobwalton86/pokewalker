@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ──────────────────────────────────────────────────────────────────────────
+  # Build + test
+  # Requires macOS with Xcode 26 and a watchOS 26 simulator available.
+  # ──────────────────────────────────────────────────────────────────────────
+  build-and-test:
+    name: Build & Test
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: |
+          XCODE=$(ls /Applications | grep -E '^Xcode_26' | sort -V | tail -1 || true)
+          if [ -n "$XCODE" ]; then
+            sudo xcode-select -s "/Applications/$XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app (watchOS)
+        run: |
+          xcodebuild build \
+            -scheme "PokeWalker Watch App" \
+            -destination "generic/platform=watchOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            2>&1 | tail -10
+
+      - name: Run unit tests (macOS)
+        # The PokeWalkerTests scheme compiles the pure-Swift model layer directly
+        # on macOS — no watchOS simulator required. This tests all business logic
+        # fast and reliably in CI.
+        run: |
+          xcodebuild test \
+            -scheme PokeWalkerTests \
+            -destination "platform=macOS,arch=arm64" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            2>&1 | tail -80
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Version bump check (PRs only)
+  # Fails if CFBundleShortVersionString in project.yml was not updated
+  # relative to the base branch.
+  # ──────────────────────────────────────────────────────────────────────────
+  version-check:
+    name: Version Bump Check
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compare version against base branch
+        run: |
+          extract_version() {
+            git show "$1:project.yml" \
+              | grep 'CFBundleShortVersionString' \
+              | head -1 \
+              | sed 's/.*: *"\(.*\)"/\1/'
+          }
+
+          PR_VERSION=$(extract_version HEAD)
+          BASE_VERSION=$(extract_version "origin/${{ github.base_ref }}")
+
+          echo "Base version : $BASE_VERSION"
+          echo "PR version   : $PR_VERSION"
+
+          if [ "$PR_VERSION" = "$BASE_VERSION" ]; then
+            echo ""
+            echo "ERROR: CFBundleShortVersionString in project.yml is still '$PR_VERSION'."
+            echo "Bump the version before merging (e.g. 1.0 → 1.1)."
+            exit 1
+          fi
+
+          echo "OK: version bumped $BASE_VERSION → $PR_VERSION"
