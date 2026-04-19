@@ -117,12 +117,8 @@ struct TeamView: View {
   }
 
   private func teamRow(pokemon: WalkerPokemon, isSelected: Bool) -> some View {
-    HStack(spacing: 2) {
-      Text(pokemon.id == gsm.state.activePokemon.id ? ">" : " ")
-        .pixelFont(size: 6)
-        .foregroundColor(.lcdInk)
-        .frame(width: 8)
-
+    let isActive = pokemon.id == gsm.state.activePokemon.id
+    return HStack(spacing: 4) {
       PixelSpriteView(
         imageName: pokemon.species.spriteName,
         width: SpriteConstants.smallWidth,
@@ -132,21 +128,28 @@ struct TeamView: View {
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 3) {
           Text(pokemon.species.displayName.uppercased())
-            .pixelFont(size: 5)
+            .pixelFont(size: 6)
             .foregroundColor(isSelected ? .lcdInk : .lcdDim)
           if pokemon.species.isLegendary {
             Text("*")
-              .pixelFont(size: 5)
+              .pixelFont(size: 6)
               .foregroundColor(.walkerRare)
+          }
+          if isActive {
+            Image("UI/pokeball_caught")
+              .interpolation(.none)
+              .resizable()
+              .frame(width: 8, height: 8)
+              .grayscale(1.0)
           }
         }
         Text("Lv\(pokemon.level)")
-          .pixelFont(size: 5)
+          .pixelFont(size: 6)
           .foregroundColor(.lcdDim)
       }
       Spacer()
     }
-    .padding(.horizontal, 2)
+    .padding(.horizontal, 6)
   }
 
   // MARK: - Confirm (release Pokémon / discard item)
@@ -215,10 +218,7 @@ struct TeamView: View {
   }
 
   private func bagRow(item: Item, count: Int, isSelected: Bool) -> some View {
-    HStack(spacing: 2) {
-      // Blank placeholder to match the ">" active-marker column in teamRow
-      Color.clear.frame(width: 8)
-
+    HStack(spacing: 4) {
       Image(item.spriteName)
         .interpolation(.none)
         .resizable()
@@ -229,15 +229,15 @@ struct TeamView: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text("\(item.displayName.uppercased()) \(count)x")
-          .pixelFont(size: 5)
+          .pixelFont(size: 6)
           .foregroundColor(isSelected ? .lcdInk : .lcdDim)
         Text(item.effectDescription)
-          .pixelFont(size: 5)
+          .pixelFont(size: 6)
           .foregroundColor(.lcdDim)
       }
       Spacer()
     }
-    .padding(.horizontal, 2)
+    .padding(.horizontal, 6)
   }
 
   // MARK: - Windowed list (no ScrollView — crown owned by CrownSelector)

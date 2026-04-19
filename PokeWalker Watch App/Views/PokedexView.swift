@@ -95,7 +95,7 @@ struct PokedexView: View {
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 3) {
           Text(species.displayName.uppercased())
-            .pixelFont(size: 5)
+            .pixelFont(size: 6)
             .foregroundColor(isSelected ? .lcdInk : .lcdDim)
           if isCaught {
             Image("UI/pokeball_caught")
@@ -106,14 +106,14 @@ struct PokedexView: View {
           }
         }
         Text("#\(String(format: "%03d", species.pokedexNumber))")
-          .pixelFont(size: 5)
+          .pixelFont(size: 6)
           .foregroundColor(.lcdDim)
       }
 
       if species.isLegendary {
         Spacer()
         Text("*")
-          .pixelFont(size: 5)
+          .pixelFont(size: 6)
           .foregroundColor(.walkerRare)
       } else {
         Spacer()
@@ -144,10 +144,10 @@ struct PokedexView: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(item.displayName.uppercased())
-          .pixelFont(size: 5)
+          .pixelFont(size: 6)
           .foregroundColor(isSelected ? .lcdInk : .lcdDim)
         Text(item.effectDescription)
-          .pixelFont(size: 5)
+          .pixelFont(size: 6)
           .foregroundColor(.lcdDim)
       }
       Spacer()
