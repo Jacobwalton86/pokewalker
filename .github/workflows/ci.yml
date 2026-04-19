@@ -8,6 +8,26 @@ on:
 
 jobs:
   # ──────────────────────────────────────────────────────────────────────────
+  # Format check
+  # Fails if any Swift file is not formatted according to swift-format rules.
+  # ──────────────────────────────────────────────────────────────────────────
+  format-check:
+    name: Format Check
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install swift-format
+        run: brew install swift-format
+
+      - name: Check formatting
+        run: |
+          swift-format lint --recursive "PokeWalker Watch App/" PokeWalkerTests/ Package.swift \
+            || { echo ""; echo "ERROR: Some files are not properly formatted."; echo "Fix with: swift-format format -i --recursive \"PokeWalker Watch App/\" PokeWalkerTests/ Package.swift"; exit 1; }
+
+  # ──────────────────────────────────────────────────────────────────────────
   # Build + test
   # Requires macOS with Xcode 26 and a watchOS 26 simulator available.
   # ──────────────────────────────────────────────────────────────────────────

@@ -3,17 +3,17 @@ import Foundation
 // MARK: - Rarity
 
 enum Rarity: String, Codable, CaseIterable {
-    case veryCommon
-    case common
-    case rare
-    case legendary   // reserved for the special legendary-roll path; never in normal pools
+  case veryCommon
+  case common
+  case rare
+  case legendary  // reserved for the special legendary-roll path; never in normal pools
 }
 
 // MARK: - Evolution condition
 
 enum EvolutionCondition: Codable, Equatable {
-    case level(Int)
-    case item(Item)
+  case level(Int)
+  case item(Item)
 }
 
 // MARK: - PokemonSpecies
@@ -23,113 +23,113 @@ enum EvolutionCondition: Codable, Equatable {
 
 struct PokemonSpecies: Identifiable {
 
-    let rawValue: String
-    var id: String { rawValue }
+  let rawValue: String
+  var id: String { rawValue }
 
-    let pokedexNumber: Int
-    let isLegendary: Bool
-    let isStarter: Bool
-    let wildLevelRange: ClosedRange<Int>
-    let roads: [RoadID: Rarity]
+  let pokedexNumber: Int
+  let isLegendary: Bool
+  let isStarter: Bool
+  let wildLevelRange: ClosedRange<Int>
+  let roads: [RoadID: Rarity]
 
-    // Stored as strings to avoid circular initialization (species referencing other species)
-    private let _displayName: String?
-    let _evolution: (into: String, condition: EvolutionCondition)?
-    let _branchEvolutions: [(into: String, stone: Item)]
+  // Stored as strings to avoid circular initialization (species referencing other species)
+  private let _displayName: String?
+  let _evolution: (into: String, condition: EvolutionCondition)?
+  let _branchEvolutions: [(into: String, stone: Item)]
 
-    init(
-        _ rawValue: String,
-        _ pokedexNumber: Int,
-        name: String? = nil,
-        legendary: Bool = false,
-        starter: Bool = false,
-        levels: ClosedRange<Int>,
-        evo: (into: String, condition: EvolutionCondition)? = nil,
-        branchEvos: [(into: String, stone: Item)] = [],
-        roads: [RoadID: Rarity] = [:]
-    ) {
-        self.rawValue          = rawValue
-        self.pokedexNumber     = pokedexNumber
-        self._displayName      = name
-        self.isLegendary       = legendary
-        self.isStarter         = starter
-        self.wildLevelRange    = levels
-        self._evolution        = evo
-        self._branchEvolutions = branchEvos
-        self.roads             = roads
+  init(
+    _ rawValue: String,
+    _ pokedexNumber: Int,
+    name: String? = nil,
+    legendary: Bool = false,
+    starter: Bool = false,
+    levels: ClosedRange<Int>,
+    evo: (into: String, condition: EvolutionCondition)? = nil,
+    branchEvos: [(into: String, stone: Item)] = [],
+    roads: [RoadID: Rarity] = [:]
+  ) {
+    self.rawValue = rawValue
+    self.pokedexNumber = pokedexNumber
+    self._displayName = name
+    self.isLegendary = legendary
+    self.isStarter = starter
+    self.wildLevelRange = levels
+    self._evolution = evo
+    self._branchEvolutions = branchEvos
+    self.roads = roads
+  }
+
+  // MARK: - Computed attributes
+
+  var displayName: String {
+    _displayName ?? (rawValue.prefix(1).uppercased() + rawValue.dropFirst())
+  }
+
+  /// The single evolution target, resolved to a PokemonSpecies at call time.
+  var evolution: (into: PokemonSpecies, condition: EvolutionCondition)? {
+    guard let e = _evolution, let into = Pokedex.all[e.into] else { return nil }
+    return (into, e.condition)
+  }
+
+  /// Stone-based branching evolutions (Eevee etc.), resolved at call time.
+  var branchEvolutions: [(into: PokemonSpecies, stone: Item)] {
+    _branchEvolutions.compactMap { b in
+      guard let into = Pokedex.all[b.into] else { return nil }
+      return (into, b.stone)
     }
+  }
 
-    // MARK: - Computed attributes
+  // MARK: - Sprite asset names
 
-    var displayName: String {
-        _displayName ?? (rawValue.prefix(1).uppercased() + rawValue.dropFirst())
-    }
+  var spriteName: String { String(format: "Sprites/%03d_static", pokedexNumber) }
+  var walkFrame0: String { String(format: "Sprites/%03d_walk_0", pokedexNumber) }
+  var walkFrame1: String { String(format: "Sprites/%03d_walk_1", pokedexNumber) }
 
-    /// The single evolution target, resolved to a PokemonSpecies at call time.
-    var evolution: (into: PokemonSpecies, condition: EvolutionCondition)? {
-        guard let e = _evolution, let into = Pokedex.all[e.into] else { return nil }
-        return (into, e.condition)
-    }
+  // MARK: - EXP formula (Medium Fast: n³)
 
-    /// Stone-based branching evolutions (Eevee etc.), resolved at call time.
-    var branchEvolutions: [(into: PokemonSpecies, stone: Item)] {
-        _branchEvolutions.compactMap { b in
-            guard let into = Pokedex.all[b.into] else { return nil }
-            return (into, b.stone)
-        }
-    }
+  static func expForLevel(_ level: Int) -> Int {
+    guard level > 1 else { return 0 }
+    return level * level * level
+  }
 
-    // MARK: - Sprite asset names
+  // MARK: - Starters
 
-    var spriteName: String { String(format: "Sprites/%03d_static", pokedexNumber) }
-    var walkFrame0: String { String(format: "Sprites/%03d_walk_0",  pokedexNumber) }
-    var walkFrame1: String { String(format: "Sprites/%03d_walk_1",  pokedexNumber) }
-
-    // MARK: - EXP formula (Medium Fast: n³)
-
-    static func expForLevel(_ level: Int) -> Int {
-        guard level > 1 else { return 0 }
-        return level * level * level
-    }
-
-    // MARK: - Starters
-
-    static var starterChoices: [PokemonSpecies] {
-        Pokedex.all.values
-            .filter { $0.isStarter }
-            .sorted { $0.pokedexNumber < $1.pokedexNumber }
-    }
+  static var starterChoices: [PokemonSpecies] {
+    Pokedex.all.values
+      .filter { $0.isStarter }
+      .sorted { $0.pokedexNumber < $1.pokedexNumber }
+  }
 }
 
 // MARK: - Equatable & Hashable (identity = rawValue)
 
 extension PokemonSpecies: Equatable {
-    static func == (lhs: PokemonSpecies, rhs: PokemonSpecies) -> Bool {
-        lhs.rawValue == rhs.rawValue
-    }
+  static func == (lhs: PokemonSpecies, rhs: PokemonSpecies) -> Bool {
+    lhs.rawValue == rhs.rawValue
+  }
 }
 
 extension PokemonSpecies: Hashable {
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(rawValue)
-    }
+  func hash(into hasher: inout Hasher) {
+    hasher.combine(rawValue)
+  }
 }
 
 // MARK: - Codable (serialises as a plain string for save compatibility)
 
 extension PokemonSpecies: Codable {
-    init(from decoder: Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode(String.self)
-        guard let species = Pokedex.all[raw] else {
-            throw DecodingError.dataCorruptedError(
-                in: try decoder.singleValueContainer(),
-                debugDescription: "Unknown species '\(raw)' — add it to Pokedex.swift"
-            )
-        }
-        self = species
+  init(from decoder: Decoder) throws {
+    let raw = try decoder.singleValueContainer().decode(String.self)
+    guard let species = Pokedex.all[raw] else {
+      throw DecodingError.dataCorruptedError(
+        in: try decoder.singleValueContainer(),
+        debugDescription: "Unknown species '\(raw)' — add it to Pokedex.swift"
+      )
     }
-    func encode(to encoder: Encoder) throws {
-        var c = encoder.singleValueContainer()
-        try c.encode(rawValue)
-    }
+    self = species
+  }
+  func encode(to encoder: Encoder) throws {
+    var c = encoder.singleValueContainer()
+    try c.encode(rawValue)
+  }
 }
