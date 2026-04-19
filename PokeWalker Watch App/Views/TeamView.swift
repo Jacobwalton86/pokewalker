@@ -43,9 +43,9 @@ struct TeamView: View {
             }
         }
         // Sort by canonical Item enum order so display order is stable across uses
-        let allCases = Item.allCases
+        let order = Item.all
         return result.sorted {
-            (allCases.firstIndex(of: $0.item) ?? 0) < (allCases.firstIndex(of: $1.item) ?? 0)
+            (order.firstIndex(of: $0.item) ?? 0) < (order.firstIndex(of: $1.item) ?? 0)
         }
     }
 
@@ -215,12 +215,16 @@ struct TeamView: View {
     }
 
     private func bagRow(item: Item, count: Int, isSelected: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 2) {
+            // Blank placeholder to match the ">" active-marker column in teamRow
+            Color.clear.frame(width: 8)
+
             Image(item.spriteName)
                 .interpolation(.none)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 16, height: 16)
+                .frame(width: SpriteConstants.smallWidth, height: SpriteConstants.smallHeight)
+                .grayscale(1.0)
                 .blendMode(.multiply)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -233,7 +237,7 @@ struct TeamView: View {
             }
             Spacer()
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 2)
     }
 
     // MARK: - Windowed list (no ScrollView — crown owned by CrownSelector)
