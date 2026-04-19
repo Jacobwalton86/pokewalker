@@ -126,17 +126,45 @@ struct BattleEngine {
     }
   }
 
-  /// Pick a random encounter from a route's pool, weighted by rarity.
-  static func rollEncounter(from encounters: [RoadEncounter]) -> RoadEncounter? {
+  /// Resolve a full encounter for the given road and session state.
+  ///
+  /// Flow:
+  /// 1. Build the step-tier pool via `availableEncounters` (may include legendaries at 10k+ steps).
+  /// 2. Legendary gate: if any uncaught legendary is in the pool and `legendaryRoll()` returns
+  ///    true, pick uniformly among them — probability is fixed regardless of normal pool size.
+  /// 3. Otherwise, pick from the non-legendary pool via weighted draw.
+  ///
+  /// `legendaryRoll` defaults to the real 1-in-`legendaryRollDenominator` roll; tests can
+  /// inject `{ true }` or `{ false }` to exercise both branches deterministically.
+  static func resolveEncounter(
+    for road: Road,
+    sessionSteps: Int,
+    caughtLegendaries: Set<String>,
+    legendaryRoll: () -> Bool = {
+      Int.random(in: 0..<GameConstants.legendaryRollDenominator) == 0
+    }
+  ) -> RoadEncounter? {
+    let pool = road.availableEncounters(sessionSteps: sessionSteps)
+    let normalPool = pool.filter { $0.rarity != .legendary }
+    let eligibleLegendaries = pool.filter {
+      $0.rarity == .legendary && !caughtLegendaries.contains($0.species.rawValue)
+    }
+
+    if !eligibleLegendaries.isEmpty && legendaryRoll() {
+      return eligibleLegendaries.randomElement()
+    }
+    return rollEncounter(from: normalPool)
+  }
+
+  private static func rollEncounter(from encounters: [RoadEncounter]) -> RoadEncounter? {
     guard !encounters.isEmpty else { return nil }
     var weighted: [RoadEncounter] = []
     for enc in encounters {
       let weight: Int
       switch enc.rarity {
-      case .legendary: weight = 1
-      case .rare: weight = 1
-      case .common: weight = 3
-      case .veryCommon: weight = 6
+      case .legendary, .rare: weight = GameConstants.encounterWeightRare
+      case .common: weight = GameConstants.encounterWeightCommon
+      case .veryCommon: weight = GameConstants.encounterWeightVeryCommon
       }
       weighted.append(contentsOf: repeatElement(enc, count: weight))
     }

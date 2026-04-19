@@ -47,14 +47,6 @@ struct Road: Codable, Identifiable, Equatable {
     }
   }
 
-  // MARK: Legendary (derived from Pokedex — no duplication)
-
-  /// The Pokémon that can appear via the legendary-roll mechanic on this road.
-  /// Defined on the species' PokemonEntry.legendaryRoad in Pokedex.swift.
-  var legendarySpecies: PokemonSpecies? {
-    Pokedex.all.values.first { $0.isLegendary && $0.roads[self.id] == .legendary }
-  }
-
   // MARK: Encounter pool (derived from Pokedex)
 
   /// All wild Pokémon that can appear on this road, built from Pokedex.all.
@@ -68,17 +60,24 @@ struct Road: Codable, Identifiable, Equatable {
 
   // MARK: Step-tier encounter filtering
 
-  /// - 0–999 steps:    only .veryCommon
-  /// - 1000–4999 steps: .veryCommon + .common
-  /// - 5000+ steps:     .veryCommon + .common + .rare
+  /// Returns the encounters reachable at the given step count.
+  /// - 0–999 steps:      only .veryCommon
+  /// - 1000–4999 steps:  .veryCommon + .common
+  /// - 5000–9999 steps:  .veryCommon + .common + .rare
+  /// - 10000+ steps:     all rarities including .legendary
+  ///
+  /// Note: legendary encounters are subject to an additional caught-check and
+  /// probability gate applied in BattleEngine.resolveEncounter.
   func availableEncounters(sessionSteps: Int) -> [RoadEncounter] {
     switch sessionSteps {
     case ..<GameConstants.stepTierCommon:
       return encounters.filter { $0.rarity == .veryCommon }
     case ..<GameConstants.stepTierRare:
       return encounters.filter { $0.rarity == .veryCommon || $0.rarity == .common }
-    default:
+    case ..<GameConstants.legendaryStepThreshold:
       return encounters.filter { $0.rarity != .legendary }
+    default:
+      return encounters
     }
   }
 
