@@ -51,8 +51,8 @@ struct Item: Identifiable {
 
 // MARK: - Item catalog
 //
-// Add one line here to introduce a new item — no other file needs to change
-// (unless you also want it in a road's loot pool, in which case add its RoadID weight below).
+// Add one line here to introduce a new item — no other file needs to change.
+// Road weights are set via the roads: parameter on each item; Road.itemPool derives automatically.
 
 extension Item {
 
@@ -73,19 +73,19 @@ extension Item {
              roads: [.victoryRoad: 1]),
 
         // Evolution stones
-        Item("firestone",   "Fire Stone",    "Fire Stone",      .evolutionStone,
+        Item("firestone",   "Fire Stone",    "Use to Evolve",   .evolutionStone,
              roads: [.vermilionDocks: 1, .safariZone: 1, .victoryRoad: 1]),
 
-        Item("waterstone",  "Water Stone",   "Water Stone",     .evolutionStone,
+        Item("waterstone",  "Water Stone",   "Use to Evolve",   .evolutionStone,
              roads: [.ceruleanCape: 1, .vermilionDocks: 1, .safariZone: 1, .victoryRoad: 1]),
 
-        Item("thunderstone", "Thunder Stone", "Thunder Stone",  .evolutionStone,
+        Item("thunderstone", "Thunder Stone", "Use to Evolve",  .evolutionStone,
              roads: [.lavenderTower: 1, .safariZone: 1, .victoryRoad: 1]),
 
-        Item("leafstone",   "Leaf Stone",    "Leaf Stone",      .evolutionStone,
+        Item("leafstone",   "Leaf Stone",    "Use to Evolve",   .evolutionStone,
              roads: [.route1: 1, .safariZone: 1, .victoryRoad: 1]),
 
-        Item("moonstone",   "Moon Stone",    "Moon Stone",      .evolutionStone,
+        Item("moonstone",   "Moon Stone",    "Use to Evolve",   .evolutionStone,
              roads: [.viridianForest: 1, .mtMoon: 1, .lavenderTower: 1, .victoryRoad: 1]),
 
         // Link Cable (replaces trade evolution)
@@ -145,10 +145,11 @@ extension Item: Hashable {
 
 extension Item: Codable {
     init(from decoder: Decoder) throws {
-        let raw = try decoder.singleValueContainer().decode(String.self)
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
         guard let item = Item.catalog[raw] else {
             throw DecodingError.dataCorruptedError(
-                in: try decoder.singleValueContainer(),
+                in: container,
                 debugDescription: "Unknown item '\(raw)' — add it to Item.all in Item.swift"
             )
         }

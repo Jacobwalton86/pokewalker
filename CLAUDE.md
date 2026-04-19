@@ -66,6 +66,8 @@ Swift version: **6.0** (strict concurrency enabled). Xcode 26+, watchOS 26+ depl
 
 `GameButton` has four cases: `.left`, `.center`, `.right`, `.centerLong` (long-press on the center button). `centerLong` is currently used by the Team and Radar screens.
 
+Some screens consume the right button internally for tab switching rather than navigating to a new screen — `PokedexView` uses right to switch between the DEX (Pokémon) and ITEMS tabs, with left stepping back through tabs before returning to the menu.
+
 Screens can carry associated values — e.g. `.evolutionCutscene(from: PokemonSpecies, to: PokemonSpecies)` — when the screen needs parameters that shouldn't live in `GameStateManager`. Evolution cutscenes are triggered by `GameStateManager.pendingEvolution` and observed by `MainView`.
 
 ## Adding a new Pokémon

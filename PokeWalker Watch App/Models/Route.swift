@@ -87,7 +87,7 @@ struct Road: Codable, Identifiable, Equatable {
 // MARK: - Static road definitions
 //
 // To add a new road: add a case to RoadID above, then add one entry here.
-// All road data lives in this single array — name, preview image, watts cost, and item pool.
+// All road data lives in this single array — name, preview image, and watts cost.
 
 extension Road {
 

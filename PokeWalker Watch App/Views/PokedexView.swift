@@ -209,7 +209,7 @@ struct PokedexView: View {
                         .interpolation(.none)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 22, height: 22)
+                        .frame(width: SpriteConstants.smallWidth, height: SpriteConstants.smallHeight)
                         .grayscale(1.0)
                         .blendMode(.multiply)
                     VStack(alignment: .leading, spacing: 2) {
@@ -276,7 +276,7 @@ struct PokedexView: View {
     // MARK: - Obtain methods (Item)
 
     private func obtainMethodsForItem(_ item: Item) -> [String] {
-        let roads = Road.all.filter { $0.itemPool.contains(where: { $0.item == item }) }
+        let roads = Road.all.filter { item.roadDrops[$0.id] != nil }
         if roads.isEmpty { return ["UNKNOWN"] }
         return roads.map { $0.name.uppercased() }
     }
