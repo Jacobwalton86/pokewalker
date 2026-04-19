@@ -144,7 +144,7 @@ final class BattleEngineTests: XCTestCase {
     // Gate fires, no legendaries caught → must return a legendary encounter
     let encounter = BattleEngine.resolveEncounter(
       for: victoryRoad,
-      sessionSteps: GameConstants.legendaryStepThreshold,
+      sessionSteps: GameConstants.stepTierLegendary,
       caughtLegendaries: [],
       legendaryRoll: { true }
     )
@@ -157,7 +157,7 @@ final class BattleEngineTests: XCTestCase {
     for _ in 0..<20 {
       let encounter = BattleEngine.resolveEncounter(
         for: victoryRoad,
-        sessionSteps: GameConstants.legendaryStepThreshold,
+        sessionSteps: GameConstants.stepTierLegendary,
         caughtLegendaries: [],
         legendaryRoll: { false }
       )
@@ -170,7 +170,7 @@ final class BattleEngineTests: XCTestCase {
     // Gate fires, but the legendary is already caught → must fall through to normal pool
     let encounter = BattleEngine.resolveEncounter(
       for: victoryRoad,
-      sessionSteps: GameConstants.legendaryStepThreshold,
+      sessionSteps: GameConstants.stepTierLegendary,
       caughtLegendaries: [mewtwoKey],
       legendaryRoll: { true }
     )
@@ -179,11 +179,11 @@ final class BattleEngineTests: XCTestCase {
   }
 
   func testResolveEncounterBelowStepThresholdNoLegendary() {
-    // Below legendaryStepThreshold, legendary is not in the pool at all
+    // Below stepTierLegendary, legendary is not in the pool at all
     for _ in 0..<20 {
       let encounter = BattleEngine.resolveEncounter(
         for: victoryRoad,
-        sessionSteps: GameConstants.legendaryStepThreshold - 1,
+        sessionSteps: GameConstants.stepTierLegendary - 1,
         caughtLegendaries: [],
         legendaryRoll: { true }
       )
@@ -196,7 +196,7 @@ final class BattleEngineTests: XCTestCase {
     // When gate fires, the returned legendary must actually belong to this road
     let encounter = BattleEngine.resolveEncounter(
       for: victoryRoad,
-      sessionSteps: GameConstants.legendaryStepThreshold,
+      sessionSteps: GameConstants.stepTierLegendary,
       caughtLegendaries: [],
       legendaryRoll: { true }
     )
@@ -217,7 +217,7 @@ final class BattleEngineTests: XCTestCase {
     for _ in 0..<20 {
       let encounter = BattleEngine.resolveEncounter(
         for: victoryRoad,
-        sessionSteps: GameConstants.legendaryStepThreshold,
+        sessionSteps: GameConstants.stepTierLegendary,
         caughtLegendaries: [],
         legendaryRoll: { false }
       )

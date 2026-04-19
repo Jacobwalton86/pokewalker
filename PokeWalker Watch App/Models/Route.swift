@@ -74,7 +74,7 @@ struct Road: Codable, Identifiable, Equatable {
       return encounters.filter { $0.rarity == .veryCommon }
     case ..<GameConstants.stepTierRare:
       return encounters.filter { $0.rarity == .veryCommon || $0.rarity == .common }
-    case ..<GameConstants.legendaryStepThreshold:
+    case ..<GameConstants.stepTierLegendary:
       return encounters.filter { $0.rarity != .legendary }
     default:
       return encounters

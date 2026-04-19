@@ -41,9 +41,8 @@ enum GameConstants {
   // MARK: Step tier thresholds (encounter pool unlock)
   static let stepTierCommon = 1_000
   static let stepTierRare = 5_000
+  static let stepTierLegendary = 10_000
 
-  // MARK: Legendary encounter
-  static let legendaryStepThreshold = 10_000
   /// 1-in-N chance of a legendary appearing when threshold and conditions are met
   static let legendaryRollDenominator = 20
 

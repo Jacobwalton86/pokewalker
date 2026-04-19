@@ -48,24 +48,24 @@ final class RoadTests: XCTestCase {
     // Rare threshold to legendary threshold: veryCommon + common + rare, still no legendary
     let result = road.availableEncounters(sessionSteps: GameConstants.stepTierRare)
     let legendary = result.filter { $0.rarity == .legendary }
-    XCTAssertTrue(legendary.isEmpty, "legendary must be absent below legendaryStepThreshold")
+    XCTAssertTrue(legendary.isEmpty, "legendary must be absent below stepTierLegendary")
   }
 
   func testJustBelowLegendaryThresholdExcludesLegendary() {
-    let result = road.availableEncounters(sessionSteps: GameConstants.legendaryStepThreshold - 1)
+    let result = road.availableEncounters(sessionSteps: GameConstants.stepTierLegendary - 1)
     let legendary = result.filter { $0.rarity == .legendary }
-    XCTAssertTrue(legendary.isEmpty, "legendary must be absent just below legendaryStepThreshold")
+    XCTAssertTrue(legendary.isEmpty, "legendary must be absent just below stepTierLegendary")
   }
 
   func testAtLegendaryThresholdIncludesLegendary() {
     // Victory Road has Mewtwo — it must appear in the pool at 10k+ steps
-    let result = road.availableEncounters(sessionSteps: GameConstants.legendaryStepThreshold)
+    let result = road.availableEncounters(sessionSteps: GameConstants.stepTierLegendary)
     let legendary = result.filter { $0.rarity == .legendary }
-    XCTAssertFalse(legendary.isEmpty, "legendary must be present at legendaryStepThreshold")
+    XCTAssertFalse(legendary.isEmpty, "legendary must be present at stepTierLegendary")
   }
 
   func testAboveLegendaryThresholdIncludesAllRarities() {
-    let result = road.availableEncounters(sessionSteps: GameConstants.legendaryStepThreshold)
+    let result = road.availableEncounters(sessionSteps: GameConstants.stepTierLegendary)
     let rarities = Set(result.map(\.rarity))
     XCTAssertTrue(
       rarities.contains(.veryCommon), "veryCommon must be present above legendary threshold")
