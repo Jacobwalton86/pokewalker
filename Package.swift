@@ -4,21 +4,21 @@
 import PackageDescription
 
 let package = Package(
-    name: "PokeWalker",
-    platforms: [
-        .watchOS(.v10)
-    ],
-    targets: [
-        .target(
-            name: "PokeWalker",
-            path: "PokeWalker Watch App",
-            exclude: [
-                "Info.plist",
-                "PokeWalker.entitlements",
-                "Assets.xcassets",
-                "Resources",
-                "App/PokeWalkerApp.swift"
-            ]
-        )
-    ]
+  name: "PokeWalker",
+  platforms: [
+    .watchOS(.v10)
+  ],
+  targets: [
+    .target(
+      name: "PokeWalker",
+      path: "PokeWalker Watch App",
+      exclude: [
+        "Info.plist",
+        "PokeWalker.entitlements",
+        "Assets.xcassets",
+        "Resources",
+        "App/PokeWalkerApp.swift",
+      ]
+    )
+  ]
 )
