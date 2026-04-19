@@ -41,11 +41,15 @@ enum GameConstants {
   // MARK: Step tier thresholds (encounter pool unlock)
   static let stepTierCommon = 1_000
   static let stepTierRare = 5_000
+  static let stepTierLegendary = 10_000
 
-  // MARK: Legendary encounter
-  static let legendaryStepThreshold = 10_000
-  /// 1-in-N chance of a legendary appearing when threshold is met
+  /// 1-in-N chance of a legendary appearing when threshold and conditions are met
   static let legendaryRollDenominator = 20
+
+  // MARK: Encounter pool weights (non-legendary encounters only)
+  static let encounterWeightRare = 3
+  static let encounterWeightCommon = 6
+  static let encounterWeightVeryCommon = 12
 
   // MARK: Radar defaults
   static let wildInitialHP = 4

@@ -173,20 +173,11 @@ struct PokeRadarView: View {
   private func startRadar() {
     gsm.spendWatts(GameConstants.radarCost)
 
-    let road = gsm.currentRoad
-    let steps = gsm.sessionSteps
-    var pool = road.availableEncounters(sessionSteps: steps)
-
-    // Legendary roll: uncaught only, requires threshold daily steps, low probability
-    if steps >= GameConstants.legendaryStepThreshold,
-      let legendary = road.legendarySpecies,
-      !gsm.state.caughtLegendaries.contains(legendary.rawValue),
-      Int.random(in: 0..<GameConstants.legendaryRollDenominator) == 0
-    {
-      pool = [RoadEncounter(species: legendary, rarity: .legendary)]
-    }
-
-    guard let encounter = BattleEngine.rollEncounter(from: pool) else {
+    guard let encounter = BattleEngine.resolveEncounter(
+      for: gsm.currentRoad,
+      sessionSteps: gsm.sessionSteps,
+      caughtLegendaries: gsm.state.caughtLegendaries
+    ) else {
       onBack()
       return
     }

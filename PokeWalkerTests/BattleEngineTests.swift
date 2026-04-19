@@ -134,6 +134,100 @@ final class BattleEngineTests: XCTestCase {
     }
   }
 
+  // MARK: - resolveEncounter: legendary gate
+
+  // Helpers
+  private var victoryRoad: Road { Road.all.last! }
+  private var mewtwoKey: String { "mewtwo" }
+
+  func testResolveEncounterLegendaryGateFiringReturnsLegendary() {
+    // Gate fires, no legendaries caught → must return a legendary encounter
+    let encounter = BattleEngine.resolveEncounter(
+      for: victoryRoad,
+      sessionSteps: GameConstants.stepTierLegendary,
+      caughtLegendaries: [],
+      legendaryRoll: { true }
+    )
+    XCTAssertEqual(
+      encounter?.rarity, .legendary, "gate firing should produce a legendary encounter")
+  }
+
+  func testResolveEncounterLegendaryGateNotFiringReturnsNormal() {
+    // Gate does not fire → result must not be legendary
+    for _ in 0..<20 {
+      let encounter = BattleEngine.resolveEncounter(
+        for: victoryRoad,
+        sessionSteps: GameConstants.stepTierLegendary,
+        caughtLegendaries: [],
+        legendaryRoll: { false }
+      )
+      XCTAssertNotEqual(
+        encounter?.rarity, .legendary, "gate not firing should never return legendary")
+    }
+  }
+
+  func testResolveEncounterCaughtLegendaryExcluded() {
+    // Gate fires, but the legendary is already caught → must fall through to normal pool
+    let encounter = BattleEngine.resolveEncounter(
+      for: victoryRoad,
+      sessionSteps: GameConstants.stepTierLegendary,
+      caughtLegendaries: [mewtwoKey],
+      legendaryRoll: { true }
+    )
+    XCTAssertNotEqual(
+      encounter?.rarity, .legendary, "caught legendary must be excluded even when gate fires")
+  }
+
+  func testResolveEncounterBelowStepThresholdNoLegendary() {
+    // Below stepTierLegendary, legendary is not in the pool at all
+    for _ in 0..<20 {
+      let encounter = BattleEngine.resolveEncounter(
+        for: victoryRoad,
+        sessionSteps: GameConstants.stepTierLegendary - 1,
+        caughtLegendaries: [],
+        legendaryRoll: { true }
+      )
+      XCTAssertNotEqual(
+        encounter?.rarity, .legendary, "legendary must not appear below step threshold")
+    }
+  }
+
+  func testResolveEncounterLegendaryResultIsFromRoadPool() {
+    // When gate fires, the returned legendary must actually belong to this road
+    let encounter = BattleEngine.resolveEncounter(
+      for: victoryRoad,
+      sessionSteps: GameConstants.stepTierLegendary,
+      caughtLegendaries: [],
+      legendaryRoll: { true }
+    )
+    let roadLegendaryKeys = victoryRoad.encounters
+      .filter { $0.rarity == .legendary }
+      .map { $0.species.rawValue }
+    XCTAssertTrue(
+      roadLegendaryKeys.contains(encounter?.species.rawValue ?? ""),
+      "legendary result must be one of this road's legendaries"
+    )
+  }
+
+  func testResolveEncounterNormalResultIsFromRoadPool() {
+    // When gate does not fire, result must belong to the road's non-legendary encounters
+    let normalKeys = Set(
+      victoryRoad.encounters.filter { $0.rarity != .legendary }.map { $0.species.rawValue }
+    )
+    for _ in 0..<20 {
+      let encounter = BattleEngine.resolveEncounter(
+        for: victoryRoad,
+        sessionSteps: GameConstants.stepTierLegendary,
+        caughtLegendaries: [],
+        legendaryRoll: { false }
+      )
+      if let key = encounter?.species.rawValue {
+        XCTAssertTrue(
+          normalKeys.contains(key), "normal result \(key) not in road's non-legendary pool")
+      }
+    }
+  }
+
   // MARK: - catchProbability: result is a valid probability
 
   func testCatchProbabilityIsNonNegative() {
