@@ -43,7 +43,7 @@ if [ ${#MODIFIED_FILES[@]} -gt 0 ]; then
         # Prompt the user for input
        while true; do
             # Read input from /dev/tty
-            read -p "Would you like to inspect the changes before commit [y/n(o I trust my formatter)]? " RESPONSE < /dev/tty
+            read -p "Would you like to inspect the changes before commit [y/n (I trust my formatter)]? " RESPONSE < /dev/tty
 
             # Convert response to lowercase using 'tr'
             RESPONSE=$(echo "$RESPONSE" | tr '[:upper:]' '[:lower:]')
