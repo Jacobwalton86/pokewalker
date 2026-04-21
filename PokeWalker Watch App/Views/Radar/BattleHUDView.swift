@@ -122,9 +122,9 @@ struct BattleHUDView: View {
 
   @MainActor
   private func playAnimation() async {
-    let moveMs: Int = 120
-    let retMs: Int = 100
-    let flashMs: Int = 220
+    let moveMs = BattleConstants.animationMoveMs
+    let retMs = BattleConstants.animationReturnMs
+    let flashMs = BattleConstants.animationFlashMs
 
     switch (lastPlayerAction, lastWildAction) {
 

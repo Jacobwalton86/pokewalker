@@ -90,6 +90,11 @@ enum BattleConstants {
   static let wildAttackOffset: CGFloat = 12
   static let wildDodgeOffset: CGFloat = -10
   static let wildRunOffset: CGFloat = -14
+
+  // MARK: Animation timing (milliseconds)
+  static let animationMoveMs = 120   // easeOut lunge duration
+  static let animationReturnMs = 100  // easeIn return duration
+  static let animationFlashMs = 220   // hit-sprite visible duration (overlaps return)
 }
 
 // MARK: - Sprite & layout
@@ -118,4 +123,7 @@ enum SpriteConstants {
   /// Used in team rows where sprites appear in a dense list
   static let tinyWidth: CGFloat = 20
   static let tinyHeight: CGFloat = 18
+
+  /// Inverse aspect ratio (height/width); use to derive height from width without division.
+  static let inverseAspectRatio: CGFloat = 48.0 / 64.0  // ≈ 0.75
 }

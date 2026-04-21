@@ -26,7 +26,9 @@ struct RouteSelectView: View {
           .frame(height: 1)
 
         CrownSelector(count: roads.count, selectedIndex: $selectedIndex) {
-          windowedList
+          WindowedListView(count: roads.count, selectedIndex: selectedIndex) { i in
+            roadRow(roads[i])
+          }
         }
       }
     }
@@ -39,42 +41,6 @@ struct RouteSelectView: View {
       guard let event else { return }
       buttonEvent = nil
       handleButton(event)
-    }
-  }
-
-  // MARK: - Windowed list
-
-  private var windowedList: some View {
-    let rowHeight: CGFloat = 44
-    let prev = selectedIndex > 0 ? selectedIndex - 1 : nil
-    let next = selectedIndex < roads.count - 1 ? selectedIndex + 1 : nil
-
-    return VStack(spacing: 0) {
-      Group {
-        if let p = prev {
-          roadRow(roads[p]).frame(height: rowHeight).opacity(0.45)
-        } else {
-          Color.clear.frame(height: rowHeight)
-        }
-      }
-
-      Divider().background(Color.lcdLine.opacity(0.4)).padding(.horizontal, 6)
-
-      roadRow(roads[selectedIndex])
-        .frame(height: rowHeight)
-        .background(Color.lcdInk.opacity(0.12))
-
-      Divider().background(Color.lcdLine.opacity(0.4)).padding(.horizontal, 6)
-
-      Group {
-        if let n = next {
-          roadRow(roads[n]).frame(height: rowHeight).opacity(0.45)
-        } else {
-          Color.clear.frame(height: rowHeight)
-        }
-      }
-
-      Spacer()
     }
   }
 

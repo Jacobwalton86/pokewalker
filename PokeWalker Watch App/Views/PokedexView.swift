@@ -77,7 +77,7 @@ struct PokedexView: View {
 
   private var pokemonListContent: some View {
     CrownSelector(count: allSpecies.count, selectedIndex: $selectedIndex) {
-      windowedList(count: allSpecies.count) { i in
+      WindowedListView(count: allSpecies.count, selectedIndex: selectedIndex) { i in
         dexRow(species: allSpecies[i], isSelected: i == selectedIndex)
       }
     }
@@ -126,7 +126,7 @@ struct PokedexView: View {
 
   private var itemsListContent: some View {
     CrownSelector(count: allItems.count, selectedIndex: $selectedIndex) {
-      windowedList(count: allItems.count) { i in
+      WindowedListView(count: allItems.count, selectedIndex: selectedIndex) { i in
         itemRow(item: allItems[i], isSelected: i == selectedIndex)
       }
     }
@@ -263,6 +263,12 @@ struct PokedexView: View {
         lines.append("EVOLVE \(from.displayName.uppercased()) AT LV\(lvl)")
       case .item(let item):
         lines.append("EVOLVE \(from.displayName.uppercased()) W/ \(item.displayName.uppercased())")
+      case .happiness(let threshold):
+        lines.append("EVOLVE \(from.displayName.uppercased()) W/ \(threshold)+ HAPPY")
+      case .happinessAtTime(let threshold, let hours):
+        lines.append(
+          "EVOLVE \(from.displayName.uppercased()) W/ \(threshold)+ HAPPY (\(hours.start):00-\(hours.end):00)"
+        )
       }
     }
 
@@ -309,41 +315,6 @@ struct PokedexView: View {
     case .common: return "UNCOMMON"
     case .rare: return "RARE"
     case .legendary: return "LEGEND."
-    }
-  }
-
-  // MARK: - Windowed list (mirrors TeamView pattern)
-
-  private func windowedList<Row: View>(count: Int, @ViewBuilder row: @escaping (Int) -> Row)
-    -> some View
-  {
-    let rowHeight: CGFloat = 44
-    let safeIndex = max(0, min(selectedIndex, count - 1))
-    let prev = safeIndex > 0 ? safeIndex - 1 : nil
-    let next = safeIndex < count - 1 ? safeIndex + 1 : nil
-
-    return VStack(spacing: 0) {
-      Spacer()
-      Group {
-        if let p = prev {
-          row(p).frame(height: rowHeight).opacity(0.45)
-        } else {
-          Color.clear.frame(height: rowHeight)
-        }
-      }
-      Divider().background(Color.lcdLine.opacity(0.4)).padding(.horizontal, 6)
-      row(safeIndex)
-        .frame(height: rowHeight)
-        .background(Color.lcdInk.opacity(0.12))
-      Divider().background(Color.lcdLine.opacity(0.4)).padding(.horizontal, 6)
-      Group {
-        if let n = next {
-          row(n).frame(height: rowHeight).opacity(0.45)
-        } else {
-          Color.clear.frame(height: rowHeight)
-        }
-      }
-      Spacer()
     }
   }
 

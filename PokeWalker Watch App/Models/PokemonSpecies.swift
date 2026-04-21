@@ -9,11 +9,30 @@ enum Rarity: String, Codable, CaseIterable {
   case legendary  // reserved for the special legendary-roll path; never in normal pools
 }
 
+// MARK: - Hour range (for time-gated evolution conditions)
+
+/// A contiguous hour window expressed in 24-hour time.
+/// If `end < start` the range wraps past midnight (e.g. start:20, end:4 covers 8 pm–4 am).
+struct HourRange: Codable, Equatable {
+  let start: Int  // 0–23
+  let end: Int    // 0–23
+
+  func contains(hour: Int) -> Bool {
+    start <= end ? (start...end).contains(hour) : hour >= start || hour <= end
+  }
+}
+
 // MARK: - Evolution condition
 
 enum EvolutionCondition: Codable, Equatable {
   case level(Int)
   case item(Item)
+  /// Evolves when the Pokémon's happiness reaches the given threshold.
+  /// Checked automatically after happiness gains and level-ups.
+  case happiness(Int)
+  /// Evolves when happiness reaches the threshold AND the current hour falls within the range.
+  /// Use for day/night split evolutions (e.g. Espeon = day, Umbreon = night).
+  case happinessAtTime(Int, HourRange)
 }
 
 // MARK: - PokemonSpecies
