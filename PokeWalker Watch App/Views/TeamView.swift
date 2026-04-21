@@ -404,6 +404,7 @@ struct TeamView: View {
     let grouped = groupedBag
     guard selectedIndex < grouped.count else { return }
     let item = grouped[selectedIndex].item
+    let preEvolutionSpecies = gsm.state.activePokemon.species
     let result = gsm.useItemOnActivePokemon(item)
     switch result {
     case .xpGranted(let xp):
@@ -416,7 +417,7 @@ struct TeamView: View {
         showStatus("LEVEL UP!")
       }
     case .evolved(let species):
-      onEvolution(gsm.state.activePokemon.species, species)
+      onEvolution(preEvolutionSpecies, species)
     case .happinessUp(let amount):
       showStatus("+\(amount) HAPPY!")
     case .notApplicable:
