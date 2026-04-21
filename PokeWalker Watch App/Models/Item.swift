@@ -5,8 +5,7 @@ import Foundation
 enum ItemEffect: Equatable {
   case grantXP(Int)
   case levelUp
-  case evolutionStone
-  case linkCable
+  case evolution
   case increaseHappiness(Int)
 }
 
@@ -78,28 +77,28 @@ extension Item {
 
     // Evolution stones
     Item(
-      "firestone", "Fire Stone", "Use to Evolve", .evolutionStone,
+      "firestone", "Fire Stone", "Use to Evolve", .evolution,
       roads: [.vermilionDocks: 1, .safariZone: 1, .victoryRoad: 1]),
 
     Item(
-      "waterstone", "Water Stone", "Use to Evolve", .evolutionStone,
+      "waterstone", "Water Stone", "Use to Evolve", .evolution,
       roads: [.ceruleanCape: 1, .vermilionDocks: 1, .safariZone: 1, .victoryRoad: 1]),
 
     Item(
-      "thunderstone", "Thunder Stone", "Use to Evolve", .evolutionStone,
+      "thunderstone", "Thunder Stone", "Use to Evolve", .evolution,
       roads: [.lavenderTower: 1, .safariZone: 1, .victoryRoad: 1]),
 
     Item(
-      "leafstone", "Leaf Stone", "Use to Evolve", .evolutionStone,
+      "leafstone", "Leaf Stone", "Use to Evolve", .evolution,
       roads: [.route1: 1, .safariZone: 1, .victoryRoad: 1]),
 
     Item(
-      "moonstone", "Moon Stone", "Use to Evolve", .evolutionStone,
+      "moonstone", "Moon Stone", "Use to Evolve", .evolution,
       roads: [.viridianForest: 1, .mtMoon: 1, .lavenderTower: 1, .victoryRoad: 1]),
 
     // Link Cable (replaces trade evolution)
     Item(
-      "linkCable", "Link Cable", "Trade Evolution", .linkCable,
+      "linkCable", "Link Cable", "Trade Evolution", .evolution,
       roads: [.victoryRoad: 1]),
 
     // Happiness gifts

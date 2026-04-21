@@ -73,17 +73,13 @@ final class ItemTests: XCTestCase {
 
   // MARK: - Evolution stones
 
-  func testAllStonesHaveEvolutionStoneEffect() {
-    let stones: [Item] = [.firestone, .waterstone, .thunderstone, .leafstone, .moonstone]
-    for stone in stones {
-      XCTAssertEqual(stone.effect, .evolutionStone, "\(stone.rawValue) should be .evolutionStone")
+  func testAllEvolutionItemsHaveEvolutionEffect() {
+    let items: [Item] = [
+      .firestone, .waterstone, .thunderstone, .leafstone, .moonstone, .linkCable,
+    ]
+    for item in items {
+      XCTAssertEqual(item.effect, .evolution, "\(item.rawValue) should be .evolution")
     }
-  }
-
-  // MARK: - Link Cable
-
-  func testLinkCableEffectIsLinkCable() {
-    XCTAssertEqual(Item.linkCable.effect, .linkCable)
   }
 
   // MARK: - Happiness items
