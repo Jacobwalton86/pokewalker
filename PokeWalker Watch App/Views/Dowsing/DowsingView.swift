@@ -4,6 +4,7 @@ import WatchKit
 private enum DowsingPhase {
   case choosing
   case revealing(Item, at: Int)  // brief pause showing the "found" tuft sprite
+  case ending                    // brief pause after last miss before "nothing found"
   case found(Item)
   case empty
 }
@@ -33,6 +34,8 @@ struct DowsingView: View {
         choosingView
       case .revealing:
         choosingView  // same grid, tuftCell handles the found sprite
+      case .ending:
+        choosingView
       case .found(let item):
         ItemFoundView(item: item)
       case .empty:
@@ -67,7 +70,9 @@ struct DowsingView: View {
 
   private func handleButton(_ event: GameButton) {
     switch phase {
-    case .choosing, .revealing:
+    case .revealing, .ending:
+      return
+    case .choosing:
       switch event {
       case .left:
         guard cursorPosition > 0 else { return }
@@ -116,7 +121,7 @@ struct DowsingView: View {
       let dist = abs(itemPosition - cursorPosition)
       hint = dist == 1 ? .near : .far
     } else {
-      // Second miss — game over.
+      phase = .ending
       Task {
         try? await Task.sleep(for: .seconds(0.5))
         phase = .empty
