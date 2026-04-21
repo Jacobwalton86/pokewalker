@@ -189,19 +189,12 @@ final class GameStateManager: ObservableObject {
       checkLevelEvolution()
       return .leveledUp
 
-    case .evolutionStone:
+    case .evolution:
       let options = state.activePokemon.possibleEvolutionsWithItem(item)
       guard let target = options.first else { return .notApplicable }
       state.bag.remove(at: index)
       evolveActivePokemon(into: target)
       return .evolved(target)
-
-    case .linkCable:
-      let options = state.activePokemon.possibleEvolutionsWithItem(item)
-      if options.isEmpty { return .notApplicable }
-      state.bag.remove(at: index)
-      evolveActivePokemon(into: options[0])
-      return .evolved(options[0])
 
     case .increaseHappiness(let amount):
       state.bag.remove(at: index)

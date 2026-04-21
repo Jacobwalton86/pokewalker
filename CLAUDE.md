@@ -91,7 +91,7 @@ Item("myNewItem", "Display Name", "Effect hint", .grantXP(50),
 - First string: `rawValue` (unique key, used for `Codable` save/load)
 - Second string: `displayName` (shown in the bag UI)
 - Third string: `effectDescription` (brief hint shown under the name)
-- Fourth argument: `ItemEffect` — one of `.grantXP(Int)`, `.levelUp`, `.evolutionStone`, `.linkCable`, `.increaseHappiness(Int)`
+- Fourth argument: `ItemEffect` — one of `.grantXP(Int)`, `.levelUp`, `.evolution`, `.increaseHappiness(Int)`
 - `roads:` — map of `RoadID → weight` for the loot pool; omit roads where this item should not appear. `Road.itemPool` is derived automatically from this data.
 
 Then add a named shortcut at the bottom of the `extension Item` block so it can be referenced with dot syntax:
