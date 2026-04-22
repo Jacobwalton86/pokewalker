@@ -108,7 +108,7 @@ struct TeamView: View {
         Spacer()
       } else {
         CrownSelector(count: team.count, selectedIndex: $selectedIndex) {
-          windowedList(count: team.count) { i in
+          WindowedListView(count: team.count, selectedIndex: selectedIndex) { i in
             teamRow(pokemon: team[i], isSelected: i == selectedIndex)
           }
         }
@@ -209,7 +209,7 @@ struct TeamView: View {
         Spacer()
       } else {
         CrownSelector(count: grouped.count, selectedIndex: $selectedIndex) {
-          windowedList(count: grouped.count) { i in
+          WindowedListView(count: grouped.count, selectedIndex: selectedIndex) { i in
             bagRow(item: grouped[i].item, count: grouped[i].count, isSelected: i == selectedIndex)
           }
         }
@@ -238,50 +238,6 @@ struct TeamView: View {
       Spacer()
     }
     .padding(.horizontal, 6)
-  }
-
-  // MARK: - Windowed list (no ScrollView — crown owned by CrownSelector)
-
-  private func windowedList<Row: View>(count: Int, @ViewBuilder row: @escaping (Int) -> Row)
-    -> some View
-  {
-    let rowHeight: CGFloat = 44
-    // Clamp selectedIndex defensively: a @Published bag/team mutation can trigger a SwiftUI
-    // re-render before the selectedIndex adjustment in useSelectedItem/performRelease runs,
-    // leaving selectedIndex temporarily out of bounds for the new (smaller) data set.
-    let safeIndex = max(0, min(selectedIndex, count - 1))
-    let prev = safeIndex > 0 ? safeIndex - 1 : nil
-    let next = safeIndex < count - 1 ? safeIndex + 1 : nil
-
-    return VStack(spacing: 0) {
-      Spacer()
-
-      Group {
-        if let p = prev {
-          row(p).frame(height: rowHeight).opacity(0.45)
-        } else {
-          Color.clear.frame(height: rowHeight)
-        }
-      }
-
-      Divider().background(Color.lcdLine.opacity(0.4)).padding(.horizontal, 6)
-
-      row(safeIndex)
-        .frame(height: rowHeight)
-        .background(Color.lcdInk.opacity(0.12))
-
-      Divider().background(Color.lcdLine.opacity(0.4)).padding(.horizontal, 6)
-
-      Group {
-        if let n = next {
-          row(n).frame(height: rowHeight).opacity(0.45)
-        } else {
-          Color.clear.frame(height: rowHeight)
-        }
-      }
-
-      Spacer()
-    }
   }
 
   // MARK: - Button handling

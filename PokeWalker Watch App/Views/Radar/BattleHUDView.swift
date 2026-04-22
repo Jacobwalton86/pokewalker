@@ -115,16 +115,15 @@ struct BattleHUDView: View {
   //   • Simultaneous movements (both sprites moving at once) communicate intent
   //     clearly (dodge = both go the same way, counter = attacker lunges after miss).
   //
-  // Timing constants (ms):
-  //   moveMs  = 120  — easeOut lunge
-  //   retMs   = 100  — easeIn return
-  //   flashMs = 220  — hit-sprite visible duration (overlaps the return)
+  // Timing is driven by BattleConstants.animationMoveMs/ReturnMs/FlashMs.
 
   @MainActor
   private func playAnimation() async {
-    let moveMs: Int = 120
-    let retMs: Int = 100
-    let flashMs: Int = 220
+    let moveMs = BattleConstants.animationMoveMs
+    let retMs = BattleConstants.animationReturnMs
+    let flashMs = BattleConstants.animationFlashMs
+    let moveSec = Double(moveMs) / 1000.0
+    let retSec = Double(retMs) / 1000.0
 
     switch (lastPlayerAction, lastWildAction) {
 
@@ -132,21 +131,21 @@ struct BattleHUDView: View {
     // Player lunges left → hits wild (wild HP drops, flash) → player returns.
     // Then wild lunges right → hits player (player HP drops, flash) → wild returns.
     case (.attack, .attack):
-      withAnimation(.easeOut(duration: 0.12)) { playerOffset = BattleConstants.playerAttackOffset }
+      withAnimation(.easeOut(duration: moveSec)) { playerOffset = BattleConstants.playerAttackOffset }
       try? await Task.sleep(for: .milliseconds(moveMs))
 
       showWildHit = true
       wildHP = newWildHP
-      withAnimation(.easeIn(duration: 0.10)) { playerOffset = 0 }
+      withAnimation(.easeIn(duration: retSec)) { playerOffset = 0 }
       try? await Task.sleep(for: .milliseconds(flashMs))
       showWildHit = false
 
-      withAnimation(.easeOut(duration: 0.12)) { wildOffset = BattleConstants.wildAttackOffset }
+      withAnimation(.easeOut(duration: moveSec)) { wildOffset = BattleConstants.wildAttackOffset }
       try? await Task.sleep(for: .milliseconds(moveMs))
 
       showPlayerHit = true
       playerHP = newPlayerHP
-      withAnimation(.easeIn(duration: 0.10)) { wildOffset = 0 }
+      withAnimation(.easeIn(duration: retSec)) { wildOffset = 0 }
       try? await Task.sleep(for: .milliseconds(flashMs))
       showPlayerHit = false
 
@@ -154,23 +153,23 @@ struct BattleHUDView: View {
     // Both lunge left simultaneously (wild sidesteps the attack).
     // Both return. Wild then counterattacks right, hitting player.
     case (.attack, .dodge):
-      withAnimation(.easeOut(duration: 0.12)) {
+      withAnimation(.easeOut(duration: moveSec)) {
         playerOffset = BattleConstants.playerAttackOffset
         wildOffset = BattleConstants.wildDodgeOffset
       }
       try? await Task.sleep(for: .milliseconds(moveMs + 30))
-      withAnimation(.easeIn(duration: 0.10)) {
+      withAnimation(.easeIn(duration: retSec)) {
         playerOffset = 0
         wildOffset = 0
       }
       try? await Task.sleep(for: .milliseconds(retMs + 30))
 
-      withAnimation(.easeOut(duration: 0.12)) { wildOffset = BattleConstants.wildAttackOffset }
+      withAnimation(.easeOut(duration: moveSec)) { wildOffset = BattleConstants.wildAttackOffset }
       try? await Task.sleep(for: .milliseconds(moveMs))
 
       showPlayerHit = true
       playerHP = newPlayerHP
-      withAnimation(.easeIn(duration: 0.10)) { wildOffset = 0 }
+      withAnimation(.easeIn(duration: retSec)) { wildOffset = 0 }
       try? await Task.sleep(for: .milliseconds(flashMs))
       showPlayerHit = false
 
@@ -179,7 +178,7 @@ struct BattleHUDView: View {
     // Player's attack lands at collision (wild HP drops). Both return.
     // Wild then deals a parting shot right before fully fleeing.
     case (.attack, .run):
-      withAnimation(.easeOut(duration: 0.12)) {
+      withAnimation(.easeOut(duration: moveSec)) {
         playerOffset = BattleConstants.playerAttackOffset
         wildOffset = BattleConstants.wildRunOffset
       }
@@ -187,19 +186,19 @@ struct BattleHUDView: View {
 
       showWildHit = true
       wildHP = newWildHP
-      withAnimation(.easeIn(duration: 0.10)) {
+      withAnimation(.easeIn(duration: retSec)) {
         playerOffset = 0
         wildOffset = 0
       }
       try? await Task.sleep(for: .milliseconds(flashMs))
       showWildHit = false
 
-      withAnimation(.easeOut(duration: 0.12)) { wildOffset = BattleConstants.wildAttackOffset }
+      withAnimation(.easeOut(duration: moveSec)) { wildOffset = BattleConstants.wildAttackOffset }
       try? await Task.sleep(for: .milliseconds(moveMs))
 
       showPlayerHit = true
       playerHP = newPlayerHP
-      withAnimation(.easeIn(duration: 0.10)) { wildOffset = 0 }
+      withAnimation(.easeIn(duration: retSec)) { wildOffset = 0 }
       try? await Task.sleep(for: .milliseconds(flashMs))
       showPlayerHit = false
 
@@ -208,35 +207,35 @@ struct BattleHUDView: View {
     // Wild's attack misses. Both return.
     // Player then counterattacks left, hitting wild.
     case (.dodge, .attack):
-      withAnimation(.easeOut(duration: 0.12)) {
+      withAnimation(.easeOut(duration: moveSec)) {
         playerOffset = BattleConstants.playerDodgeOffset
         wildOffset = BattleConstants.wildAttackOffset
       }
       try? await Task.sleep(for: .milliseconds(moveMs + 30))
-      withAnimation(.easeIn(duration: 0.10)) {
+      withAnimation(.easeIn(duration: retSec)) {
         playerOffset = 0
         wildOffset = 0
       }
       try? await Task.sleep(for: .milliseconds(retMs + 30))
 
-      withAnimation(.easeOut(duration: 0.12)) { playerOffset = BattleConstants.playerAttackOffset }
+      withAnimation(.easeOut(duration: moveSec)) { playerOffset = BattleConstants.playerAttackOffset }
       try? await Task.sleep(for: .milliseconds(moveMs))
 
       showWildHit = true
       wildHP = newWildHP
-      withAnimation(.easeIn(duration: 0.10)) { playerOffset = 0 }
+      withAnimation(.easeIn(duration: retSec)) { playerOffset = 0 }
       try? await Task.sleep(for: .milliseconds(flashMs))
       showWildHit = false
 
     // ── DODGE vs DODGE ──────────────────────────────────────────────────────
     // Both dodge away simultaneously — stare-down. No damage. Both return.
     case (.dodge, .dodge):
-      withAnimation(.easeOut(duration: 0.12)) {
+      withAnimation(.easeOut(duration: moveSec)) {
         playerOffset = BattleConstants.playerDodgeOffset
         wildOffset = BattleConstants.wildDodgeOffset
       }
       try? await Task.sleep(for: .milliseconds(moveMs + 30))
-      withAnimation(.easeIn(duration: 0.10)) {
+      withAnimation(.easeIn(duration: retSec)) {
         playerOffset = 0
         wildOffset = 0
       }
@@ -245,12 +244,12 @@ struct BattleHUDView: View {
     // ── DODGE vs RUN ────────────────────────────────────────────────────────
     // Player dodges, wild runs — both move away. No damage. Both return.
     case (.dodge, .run):
-      withAnimation(.easeOut(duration: 0.12)) {
+      withAnimation(.easeOut(duration: moveSec)) {
         playerOffset = BattleConstants.playerDodgeOffset
         wildOffset = BattleConstants.wildRunOffset
       }
       try? await Task.sleep(for: .milliseconds(moveMs + 30))
-      withAnimation(.easeIn(duration: 0.10)) {
+      withAnimation(.easeIn(duration: retSec)) {
         playerOffset = 0
         wildOffset = 0
       }

@@ -275,10 +275,14 @@ struct MainView: View {
 
   // MARK: - Date/time helpers
 
-  private var dateString: String {
+  private static let dateFormatter: DateFormatter = {
     let f = DateFormatter()
     f.dateFormat = "MMM d"
-    return f.string(from: now).uppercased()
+    return f
+  }()
+
+  private var dateString: String {
+    Self.dateFormatter.string(from: now).uppercased()
   }
 
   // MARK: - Walking screen
@@ -291,8 +295,8 @@ struct MainView: View {
     // Size sprite to fit within the zone preserving the 64×48 aspect ratio
     let maxSpriteW = screenW * 0.60
     let maxSpriteH = spriteZoneH * 0.92
-    let spriteW = min(maxSpriteW, maxSpriteH * (64.0 / 48.0))
-    let spriteH = spriteW * (48.0 / 64.0)
+    let spriteW = min(maxSpriteW, maxSpriteH * SpriteConstants.aspectRatio)
+    let spriteH = spriteW * SpriteConstants.inverseAspectRatio
 
     return VStack(spacing: 0) {
 

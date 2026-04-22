@@ -22,7 +22,7 @@ final class GameStateManager: ObservableObject {
   /// Set by applyPedometerUpdate when the active pokemon levels up into an evolution.
   @Published var pendingEvolution: (from: PokemonSpecies, to: PokemonSpecies)? = nil
 
-  private let stateKey = "gameState_v2"
+  private static let stateKey = "gameState_v2"
   private var saveTask: Task<Void, Never>?
 
   /// Non-persisted baseline offset for the CMPedometer cumulative counter.
@@ -35,7 +35,7 @@ final class GameStateManager: ObservableObject {
   // MARK: - Init
 
   init() {
-    if let data = UserDefaults.standard.data(forKey: "gameState_v2"),
+    if let data = UserDefaults.standard.data(forKey: Self.stateKey),
       let saved = try? JSONDecoder().decode(GameState.self, from: data)
     {
       state = saved
@@ -271,7 +271,7 @@ final class GameStateManager: ObservableObject {
 
   func save() {
     guard let data = try? JSONEncoder().encode(state) else { return }
-    UserDefaults.standard.set(data, forKey: stateKey)
+    UserDefaults.standard.set(data, forKey: Self.stateKey)
   }
 
   // MARK: - Private helpers

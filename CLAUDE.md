@@ -79,6 +79,19 @@ Add a single `.init(...)` entry to the array in `Pokedex.swift`. No other file n
 - `roads:` encounter pool entries, e.g. `[.viridianForest: .common]`; use `.legendary` rarity for the legendary-roll slot
 - `isStarter: true` to include in starter selection; `isLegendary: true` to mark as legendary
 
+### Evolution conditions
+
+`EvolutionCondition` currently supports four cases — use whichever fits the Pokémon:
+
+| Case | Meaning |
+|---|---|
+| `.level(Int)` | Evolves automatically when the level threshold is reached |
+| `.item(Item)` | Requires a specific item (stone, link cable) to be used |
+| `.happiness(Int)` | Evolves when happiness reaches the threshold *(not yet wired — see below)* |
+| `.happinessAtTime(Int, HourRange)` | Happiness + specific hour window (e.g. night = `HourRange(start:20, end:4)`) *(not yet wired)* |
+
+The `.happiness` and `.happinessAtTime` cases are defined and display correctly in the Pokédex, but automatic checking (analogous to `checkLevelEvolution()`) is not implemented yet. When you add one, also add a `checkHappinessEvolution()` method in `GameStateManager` that is called after `increaseHappiness(by:)`.
+
 ## Adding a new item
 
 Add a single `.init(...)` entry to the `Item.all` array in `Item.swift`. No other file needs changing:
@@ -156,8 +169,8 @@ All semantic values live in `Constants.swift` — three namespaces:
 | Namespace | What it covers |
 |---|---|
 | `GameConstants` | Watt costs, step thresholds, happiness tiers, level cap, starter values, dowsing odds |
-| `BattleConstants` | HP segments, hit probabilities, wild-action weights, catch probabilities, animation offsets |
-| `SpriteConstants` | Sprite aspect ratio, standard/small/tiny fixed dimensions |
+| `BattleConstants` | HP segments, hit probabilities, wild-action weights, catch probabilities, animation offsets and timing (`animationMoveMs`, `animationReturnMs`, `animationFlashMs`) |
+| `SpriteConstants` | Sprite aspect ratio (`aspectRatio`, `inverseAspectRatio`), standard/small/tiny fixed dimensions |
 
 **Rule:** if a number has a name in the game design (watt cost, happiness threshold, etc.) it belongs in `Constants.swift`. Pure layout values (padding, corner radius, divider thickness) stay inline — naming them adds noise without clarity.
 
@@ -176,6 +189,15 @@ GeometryReader { geo in
 ```
 
 The main walking screen already follows this pattern. Use fixed `SpriteConstants` sizes only in compact list rows (`tinyWidth/tinyHeight`) or when a proportional layout isn't practical.
+
+## Shared UI components
+
+`Views/Shared/` contains reusable building blocks:
+
+- **`WindowedListView`** — three-row scrollable list (prev/selected/next) used by TeamView, PokedexView, and RouteSelectView. Always place it inside a `CrownSelector` so digital crown rotation drives `selectedIndex`. Signature: `WindowedListView(count:selectedIndex:rowHeight:row:)`.
+- **`CrownSelector`** — owns digital crown focus and drives a `selectedIndex` binding.
+- **`PixelSpriteView` / `AnimatedSpriteView`** — renders sprite assets with pixel-perfect interpolation.
+- **`HPBarView` / `ExpBarView` / `WattCounterView`** — HUD elements used in battle and status screens.
 
 ## Common pitfalls
 
