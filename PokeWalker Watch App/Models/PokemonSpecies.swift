@@ -28,7 +28,6 @@ enum EvolutionCondition: Codable, Equatable {
   case level(Int)
   case item(Item)
   /// Evolves when the Pokémon's happiness reaches the given threshold.
-  /// Checked automatically after happiness gains and level-ups.
   case happiness(Int)
   /// Evolves when happiness reaches the threshold AND the current hour falls within the range.
   /// Use for day/night split evolutions (e.g. Espeon = day, Umbreon = night).

@@ -15,20 +15,9 @@ struct RouteSelectView: View {
     ZStack {
       Color.lcdBg
 
-      VStack(spacing: 0) {
-        Text("CHOOSE ROAD")
-          .pixelFont(size: 7)
-          .foregroundColor(.lcdDim)
-          .padding(.vertical, 4)
-
-        Rectangle()
-          .fill(Color.lcdLine.opacity(0.4))
-          .frame(height: 1)
-
-        CrownSelector(count: roads.count, selectedIndex: $selectedIndex) {
-          WindowedListView(count: roads.count, selectedIndex: selectedIndex) { i in
-            roadRow(roads[i])
-          }
+      CrownSelector(count: roads.count, selectedIndex: $selectedIndex) {
+        WindowedListView(count: roads.count, selectedIndex: selectedIndex) { i in
+          roadRow(roads[i])
         }
       }
     }
