@@ -205,6 +205,7 @@ final class GameStateManager: ObservableObject {
     case .grantWatts(let amount):
       state.bag.remove(at: index)
       state.currentWatts += amount
+      state.totalWatts += amount
       return .wattsGranted(amount)
     }
   }

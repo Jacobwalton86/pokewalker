@@ -51,7 +51,7 @@ struct GameState: Codable {
     GameState(
       activePokemon: WalkerPokemon(species: Pokedex.all["bulbasaur"]!),
       currentRoadID: RoadID.viridianForest,
-      totalWatts: 0,
+      totalWatts: GameConstants.starterWatts,
       lifetimeSteps: 0,
       currentWatts: GameConstants.starterWatts,
       sessionSteps: 0,
