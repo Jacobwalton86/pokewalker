@@ -7,6 +7,7 @@ enum ItemEffect: Equatable {
   case levelUp
   case evolution
   case increaseHappiness(Int)
+  case grantWatts(Int)
 }
 
 // MARK: - Item
@@ -117,6 +118,19 @@ extension Item {
     Item(
       "tinymushroom", "Tiny Mushroom", "+5 HAPPY", .increaseHappiness(5),
       roads: [.viridianForest: 3, .route1: 3]),
+
+    // Watt batteries
+    Item(
+      "wattS", "Watt Battery S", "+10 W", .grantWatts(10),
+      roads: [.viridianForest: 6, .route1: 6, .ceruleanCape: 6, .mtMoon: 6]),
+
+    Item(
+      "wattM", "Watt Battery M", "+50 W", .grantWatts(50),
+      roads: [.ceruleanCape: 3, .lavenderTower: 4, .vermilionDocks: 4, .safariZone: 3]),
+
+    Item(
+      "wattL", "Watt Battery L", "+200 W", .grantWatts(200),
+      roads: [.safariZone: 2, .victoryRoad: 3]),
   ]
 
   // ── O(1) lookup by rawValue ───────────────────────────────────────────────
@@ -142,6 +156,9 @@ extension Item {
   static var stardust: Item { catalog["stardust"]! }
   static var bigPearl: Item { catalog["bigPearl"]! }
   static var tinymushroom: Item { catalog["tinymushroom"]! }
+  static var wattS: Item { catalog["wattS"]! }
+  static var wattM: Item { catalog["wattM"]! }
+  static var wattL: Item { catalog["wattL"]! }
 }
 
 // MARK: - Equatable & Hashable (identity = rawValue)

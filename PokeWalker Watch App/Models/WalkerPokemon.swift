@@ -37,6 +37,9 @@ struct WalkerPokemon: Codable, Identifiable, Equatable {
       level += 1
       didLevelUp = true
     }
+    if level >= GameConstants.maxLevel {
+      exp = PokemonSpecies.expForLevel(GameConstants.maxLevel)
+    }
     return didLevelUp
   }
 

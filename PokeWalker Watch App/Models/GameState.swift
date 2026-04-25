@@ -7,7 +7,7 @@ struct GameState: Codable {
   var currentRoadID: RoadID
 
   // MARK: - Lifetime stats
-  var totalWatts: Int  // cumulative earned, never decreases (controls road unlocks)
+  var totalWatts: Int  // cumulative watts (walking + items), never decreases (controls road unlocks)
   var lifetimeSteps: Int
 
   // MARK: - Persistent currency
@@ -51,7 +51,7 @@ struct GameState: Codable {
     GameState(
       activePokemon: WalkerPokemon(species: Pokedex.all["bulbasaur"]!),
       currentRoadID: RoadID.viridianForest,
-      totalWatts: 0,
+      totalWatts: GameConstants.starterWatts,
       lifetimeSteps: 0,
       currentWatts: GameConstants.starterWatts,
       sessionSteps: 0,

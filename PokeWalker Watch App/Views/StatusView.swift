@@ -25,12 +25,18 @@ struct StatusView: View {
             Text("EXP")
               .pixelFont(size: 6)
               .foregroundColor(.lcdDim)
-            ExpBarView(progress: gsm.activePokemon.levelProgress)
-            Text(
-              "\(gsm.activePokemon.exp - gsm.activePokemon.expForCurrentLevel) / \(gsm.activePokemon.expForNextLevel - gsm.activePokemon.expForCurrentLevel)"
-            )
-            .pixelFont(size: 5)
-            .foregroundColor(.lcdDim)
+            if gsm.activePokemon.level >= GameConstants.maxLevel {
+              Text("MAX")
+                .pixelFont(size: 7)
+                .foregroundColor(.lcdInk)
+            } else {
+              ExpBarView(progress: gsm.activePokemon.levelProgress)
+              Text(
+                "\(gsm.activePokemon.exp - gsm.activePokemon.expForCurrentLevel) / \(gsm.activePokemon.expForNextLevel - gsm.activePokemon.expForCurrentLevel)"
+              )
+              .pixelFont(size: 5)
+              .foregroundColor(.lcdDim)
+            }
           }
 
           divider
