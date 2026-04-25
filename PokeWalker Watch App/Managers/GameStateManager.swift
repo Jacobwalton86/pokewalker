@@ -9,6 +9,7 @@ enum UseItemResult {
   case leveledUp
   case evolved(PokemonSpecies)
   case happinessUp(Int)
+  case wattsGranted(Int)
   case notApplicable
 }
 
@@ -200,6 +201,11 @@ final class GameStateManager: ObservableObject {
       state.bag.remove(at: index)
       increaseHappiness(by: amount)
       return .happinessUp(amount)
+
+    case .grantWatts(let amount):
+      state.bag.remove(at: index)
+      state.currentWatts += amount
+      return .wattsGranted(amount)
     }
   }
 

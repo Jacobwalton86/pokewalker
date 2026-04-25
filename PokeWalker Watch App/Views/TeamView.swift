@@ -376,6 +376,8 @@ struct TeamView: View {
       onEvolution(preEvolutionSpecies, species)
     case .happinessUp(let amount):
       showStatus("+\(amount) HAPPY!")
+    case .wattsGranted(let amount):
+      showStatus("+\(amount) W!")
     case .notApplicable:
       showStatus("NO EFFECT")
     }
