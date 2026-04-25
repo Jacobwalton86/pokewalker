@@ -7,7 +7,7 @@ struct GameState: Codable {
   var currentRoadID: RoadID
 
   // MARK: - Lifetime stats
-  var totalWatts: Int  // cumulative earned, never decreases (controls road unlocks)
+  var totalWatts: Int  // cumulative watts (walking + items), never decreases (controls road unlocks)
   var lifetimeSteps: Int
 
   // MARK: - Persistent currency
