@@ -187,8 +187,8 @@ struct MainView: View {
   private func executeMenuSelection(_ selection: Int) {
     let destination: WalkerScreen?
     switch selection {
-    case 1: destination = .radar
-    case 2: destination = .dowsing
+    case 1: destination = gsm.state.canUseRadar ? .radar : nil
+    case 2: destination = gsm.state.canUseDowsing ? .dowsing : nil
     case 3: destination = .pokedex
     case 4: destination = .status
     case 5: destination = .team
@@ -211,7 +211,7 @@ struct MainView: View {
         .transition(.opacity)
 
     case .menu(let sel):
-      WalkerMenuView(selection: sel, currentWatts: gsm.state.currentWatts)
+      WalkerMenuView(selection: sel, state: gsm.state)
         .transition(.opacity)
 
     case .radar:

@@ -20,13 +20,21 @@ private let menuItems: [WalkerMenuItem] = [
 struct WalkerMenuView: View {
 
   let selection: Int  // 1–6
-  let currentWatts: Int
+  let state: GameState
+
+  private var wattsNeeded: Int {
+    switch selection {
+    case 1: return GameConstants.radarCost
+    case 2: return GameConstants.dowsingCost
+    default: return 0
+    }
+  }
 
   var body: some View {
     VStack(spacing: 0) {
 
       // ── Watts display ─────────────────────────────────────────────────
-      Text("\(currentWatts)W")
+      Text("\(state.currentWatts)W")
         .pixelFont(size: 8)
         .foregroundColor(.lcdInk)
         .padding(.top, 6)
@@ -70,6 +78,10 @@ struct WalkerMenuView: View {
             Text("NOT YET AVAILABLE")
               .pixelFont(size: 7)
               .foregroundColor(.lcdDim)
+          } else if isLocked(selection) {
+            Text("NEED \(wattsNeeded)W")
+              .pixelFont(size: 7)
+              .foregroundColor(.lcdDim)
           }
         }
       }
@@ -81,6 +93,14 @@ struct WalkerMenuView: View {
   }
 
   // MARK: - Icon cell
+
+  private func isLocked(_ index: Int) -> Bool {
+    switch index {
+    case 1: return !state.canUseRadar
+    case 2: return !state.canUseDowsing
+    default: return false
+    }
+  }
 
   private func menuIcon(_ item: WalkerMenuItem) -> some View {
     let isSelected = item.index == selection
@@ -112,5 +132,6 @@ struct WalkerMenuView: View {
     }
     .frame(maxWidth: .infinity)
     .opacity(item.implemented ? 1.0 : 0.45)
+    .opacity(isLocked(item.index) ? 0.45 : 1.0)
   }
 }
