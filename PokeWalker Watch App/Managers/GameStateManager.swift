@@ -171,6 +171,7 @@ final class GameStateManager: ObservableObject {
     switch item.effect {
 
     case .grantXP(let xp):
+      guard state.activePokemon.level < GameConstants.maxLevel else { return .notApplicable }
       state.bag.remove(at: index)
       let leveled = state.activePokemon.applyExp(xp)
       syncActivePokemonInCollection()
@@ -181,11 +182,10 @@ final class GameStateManager: ObservableObject {
       return .xpGranted(xp)
 
     case .levelUp:
+      guard state.activePokemon.level < GameConstants.maxLevel else { return .notApplicable }
       state.bag.remove(at: index)
-      if state.activePokemon.level < GameConstants.maxLevel {
-        state.activePokemon.level += 1
-        state.activePokemon.exp = PokemonSpecies.expForLevel(state.activePokemon.level)
-      }
+      state.activePokemon.level += 1
+      state.activePokemon.exp = PokemonSpecies.expForLevel(state.activePokemon.level)
       syncActivePokemonInCollection()
       checkLevelEvolution()
       return .leveledUp
