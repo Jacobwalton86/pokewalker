@@ -208,19 +208,14 @@ Costs 10 W. Rolls an encounter from the current road's pool, then starts a turn-
 | ▶ | Dodge |
 | ● hold | Flee |
 
-Buttons lock during animations. After a catch / escape / flee result, any button returns to walk.
-
 ### Dowsing
-Costs 3 W. A row of grass tufts hides one item; you have 5 attempts to find it.
+Costs 3 W. A row of grass tufts hides one item; you have 2 attempts to find it.
 
 | Button | Action |
 |---|---|
 | ◀ | Move cursor left |
 | ● | Dig at cursor position |
 | ▶ | Move cursor right |
-| ● hold | Exit (forfeit remaining attempts) |
-
-After an item appears, press ● to collect it and return to walk. If all attempts miss, any button exits.
 
 ### Pokédex
 Two tabs — **DEX** lists all 151 species; **ITEMS** lists all items. Scroll with the Digital Crown.
