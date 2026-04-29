@@ -32,7 +32,7 @@ struct BattleHUDView: View {
         VStack(spacing: 4) {
           ZStack {
             PixelSpriteView(imageName: wildPokemon.species.spriteName)
-              .offset(x: wildOffset)
+              .offset(x: wildOffset, y: -2)
               .overlay(alignment: .bottomLeading) {
                 if alreadyCaught {
                   Image("UI/pokeball_caught")
@@ -64,7 +64,7 @@ struct BattleHUDView: View {
         VStack(spacing: 4) {
           ZStack {
             PixelSpriteView(imageName: playerPokemon.species.spriteName)
-              .offset(x: playerOffset)
+              .offset(x: playerOffset, y: -2)
             if showPlayerHit {
               Image("UI/attack_sprite")
                 .interpolation(.none)
