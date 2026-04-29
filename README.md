@@ -20,6 +20,8 @@ open PokeWalker.xcodeproj
 
 Select the **PokeWalker Watch App** scheme and run on a watchOS simulator or device.
 
+> **Running on a physical Apple Watch:** set `DEVELOPMENT_TEAM` in `project.yml` to your Apple Developer Team ID before generating the project.
+
 ## Testing
 
 Unit tests cover the pure-Swift model layer (Pokédex integrity, EXP/level-up logic, watt modifiers, evolution helpers). They compile and run on macOS — no watchOS simulator required.
@@ -43,10 +45,11 @@ Seven test suites:
 
 ## CI
 
-Every push to `main` and every PR triggers two GitHub Actions jobs:
+Every push to `main` and every PR triggers three GitHub Actions jobs:
 
 | Job | What it does |
 |---|---|
+| **Format Check** | Lints all Swift files with `swift-format`; fails if anything is not formatted |
 | **Build & Test** | `xcodegen generate`, build the watchOS app, run unit tests on macOS |
 | **Version Bump Check** | PRs only — fails if `CFBundleShortVersionString` in `project.yml` was not changed relative to `main` |
 
@@ -173,3 +176,7 @@ The pixel font `PressStart2P-Regular.ttf` is present in `Resources/Fonts/`.
 ## Pokédex (menu slot 3)
 
 A scrollable list of all 151 species sorted by Pokédex number. Each entry shows the sprite, name, and a caught indicator (pokéball icon) if you already own that species. Pressing the center button on any entry opens a detail screen showing how to obtain it — wild encounter roads with rarity, or evolution conditions (level or item).
+
+## Disclaimer
+
+This is an unofficial fan project and is not affiliated with, endorsed by, or sponsored by Nintendo, Game Freak, or Creatures Inc. Pokémon and all related names, characters, and game mechanics are trademarks of Nintendo / Creatures Inc. / Game Freak. Pokémon sprites used in this app are © Nintendo / Game Freak. No commercial use is intended or implied.
