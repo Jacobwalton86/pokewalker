@@ -389,9 +389,9 @@ enum Pokedex {
       .init("snorlax", 143, levels: 30...45, roads: [.victoryRoad: .rare]),
 
       // ── #144-146  Legendary birds ──────────────────────────────────────
-      .init("articuno", 144, legendary: true, levels: 50...60, roads: [.ceruleanCape: .legendary]),
-      .init("zapdos", 145, legendary: true, levels: 50...60, roads: [.lavenderTower: .legendary]),
-      .init("moltres", 146, legendary: true, levels: 50...60, roads: [.vermilionDocks: .legendary]),
+      .init("articuno", 144, legendary: true, levels: 50...50, roads: [.ceruleanCape: .legendary]),
+      .init("zapdos", 145, legendary: true, levels: 50...50, roads: [.lavenderTower: .legendary]),
+      .init("moltres", 146, legendary: true, levels: 50...50, roads: [.vermilionDocks: .legendary]),
 
       // ── #147-149  Dratini line ─────────────────────────────────────────
       .init(
@@ -401,10 +401,10 @@ enum Pokedex {
       .init("dragonite", 149, levels: 45...65),
 
       // ── #150  Mewtwo ──────────────────────────────────────────────────
-      .init("mewtwo", 150, legendary: true, levels: 60...70, roads: [.victoryRoad: .legendary]),
+      .init("mewtwo", 150, legendary: true, levels: 70...70, roads: [.victoryRoad: .legendary]),
 
       // ── #151  Mew ─────────────────────────────────────────────────────
-      .init("mew", 151, legendary: true, levels: 50...65, roads: [.mtMoon: .legendary]),
+      .init("mew", 151, legendary: true, levels: 60...60, roads: [.mtMoon: .legendary]),
     ]
     return Dictionary(uniqueKeysWithValues: list.map { ($0.rawValue, $0) })
   }()
