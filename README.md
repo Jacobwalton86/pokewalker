@@ -176,15 +176,115 @@ To add a colour or font helper: add it to the appropriate extension file.
 | Safari Zone | 6 000 W | — |
 | Victory Road | 10 000 W | Mewtwo |
 
+## Screens & controls
+
+The three physical buttons are **◀** (left), **●** (center), and **▶** (right). Long-pressing **●** triggers a fourth action on screens that support it. The Digital Crown scrolls any screen that has a list.
+
+### Walk screen
+Default view — your Pokémon walks, steps and Watts accumulate.
+
+| Button | Action |
+|---|---|
+| ◀ | Open menu (jumps to Parameters slot) |
+| ● | Open menu (jumps to Pokédex slot) |
+| ▶ | Open menu (jumps to Pokémon Radar slot) |
+
+### Menu
+Six icon slots: **Radar · Dowsing · Pokédex · Infos · In Team · Parameters**. Current Watt balance is shown at the top.
+
+| Button | Action |
+|---|---|
+| ◀ | Previous slot (or back to walk if at slot 1) |
+| ● | Enter selected screen |
+| ▶ | Next slot (or back to walk if at slot 6) |
+
+### Pokémon Radar
+Costs 10 W. Rolls an encounter from the current road's pool, then starts a turn-based battle.
+
+| Button | Action |
+|---|---|
+| ◀ | Attack |
+| ● | Throw Ball (catch attempt) |
+| ▶ | Dodge |
+| ● hold | Flee |
+
+Buttons lock during animations. After a catch / escape / flee result, any button returns to walk.
+
+### Dowsing
+Costs 3 W. A row of grass tufts hides one item; you have 5 attempts to find it.
+
+| Button | Action |
+|---|---|
+| ◀ | Move cursor left |
+| ● | Dig at cursor position |
+| ▶ | Move cursor right |
+| ● hold | Exit (forfeit remaining attempts) |
+
+After an item appears, press ● to collect it and return to walk. If all attempts miss, any button exits.
+
+### Pokédex
+Two tabs — **DEX** lists all 151 species; **ITEMS** lists all items. Scroll with the Digital Crown.
+
+| Button | DEX tab | ITEMS tab |
+|---|---|---|
+| ◀ | Back to menu | Switch to DEX tab |
+| ● | Open species detail | Open item detail |
+| ▶ | Switch to ITEMS tab | — |
+
+In a detail view, press ◀ or ● to return to the list.
+
+### Infos (Status)
+Read-only stats for your active Pokémon. Scroll with the Digital Crown.
+
+| Button | Action |
+|---|---|
+| ◀ | Back to menu |
+| ● | Back to walk screen |
+
+### In Team
+Two tabs — **TEAM** lists all caught Pokémon; **BAG** lists held items. Scroll with the Digital Crown.
+
+**TEAM tab**
+
+| Button | Action |
+|---|---|
+| ◀ | Back to menu |
+| ● | Set selected Pokémon as active → walk screen |
+| ▶ | Switch to BAG tab |
+| ● hold | Release selected Pokémon (confirmation required) |
+
+**BAG tab**
+
+| Button | Action |
+|---|---|
+| ◀ | Switch to TEAM tab |
+| ● | Use selected item on active Pokémon |
+| ● hold | Discard selected item (confirmation required) |
+
+During a release/discard confirmation: ◀ / ▶ move the YES/NO cursor; ● confirms; ● hold cancels.
+
+### Parameters
+Road-selection hub.
+
+| Button | Action |
+|---|---|
+| ◀ | Back to menu |
+| ● | Open road selection |
+
+**Road selection:** Digital Crown scrolls the list. ● confirms the highlighted road and returns to walk. ◀ cancels back to Parameters. Locked roads (insufficient lifetime Watts) cannot be selected.
+
+### Evolution cutscene
+Plays automatically when a Pokémon levels up and meets its evolution condition, or when an evolution item is used.
+
+| Button | Action |
+|---|---|
+| ● | Dismiss and return to previous screen |
+
 ## Assets
 
 Sprites are included in the repository inside `Assets.xcassets/Sprites/`. They follow the naming pattern `NNN_static`, `NNN_walk_0`, `NNN_walk_1` where `NNN` is the zero-padded Pokédex number (e.g. `001_static`).
 
 The pixel font `PressStart2P-Regular.ttf` is present in `Resources/Fonts/`.
-
-## Pokédex (menu slot 3)
-
-A scrollable list of all 151 species sorted by Pokédex number. Each entry shows the sprite, name, and a caught indicator (pokéball icon) if you already own that species. Pressing the center button on any entry opens a detail screen showing how to obtain it — wild encounter roads with rarity, or evolution conditions (level or item).
 
 ## Disclaimer
 
