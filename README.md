@@ -2,6 +2,18 @@
 
 An Apple Watch app that recreates the Pokéwalker experience from Pokémon HeartGold/SoulSilver. Walk to earn Watts, encounter wild Pokémon, find items, and evolve your team — all from your wrist.
 
+<p align="center">
+  <img src="screenshots/starter_screen.png" width="150">
+  <img src="screenshots/walk_screen.png" width="150">
+  <img src="screenshots/menu_screen.png" width="150">
+  <img src="screenshots/battle_screen.png" width="150">
+</p>
+<p align="center">
+  <img src="screenshots/dowsing_screen.png" width="150">
+  <img src="screenshots/pokedex_screen.png" width="150">
+  <img src="screenshots/info_screen.png" width="150">
+</p>
+
 ## Requirements
 
 - Xcode 26+
@@ -45,15 +57,12 @@ Seven test suites:
 
 ## CI
 
-Every push to `main` and every PR triggers three GitHub Actions jobs:
+Every push to `main` and every PR triggers two GitHub Actions jobs:
 
 | Job | What it does |
 |---|---|
 | **Format Check** | Lints all Swift files with `swift-format`; fails if anything is not formatted |
 | **Build & Test** | `xcodegen generate`, build the watchOS app, run unit tests on macOS |
-| **Version Bump Check** | PRs only — fails if `CFBundleShortVersionString` in `project.yml` was not changed relative to `main` |
-
-The version lives in `project.yml` under `CFBundleShortVersionString`. Bump it in every PR (e.g. `1.0` → `1.1`).
 
 ## Project structure
 
