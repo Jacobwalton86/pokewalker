@@ -28,7 +28,7 @@ targets:
       path: "PokeWalker Watch App/Info.plist"
       properties:
         CFBundleDisplayName: PokeWalker
-        CFBundleShortVersionString: "2.3.0"
+        CFBundleShortVersionString: "2.3.1"
         CFBundleVersion: "1"
         WKApplication: true
         WKWatchOnly: true
