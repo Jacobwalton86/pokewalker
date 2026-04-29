@@ -45,15 +45,12 @@ Seven test suites:
 
 ## CI
 
-Every push to `main` and every PR triggers three GitHub Actions jobs:
+Every push to `main` and every PR triggers two GitHub Actions jobs:
 
 | Job | What it does |
 |---|---|
 | **Format Check** | Lints all Swift files with `swift-format`; fails if anything is not formatted |
 | **Build & Test** | `xcodegen generate`, build the watchOS app, run unit tests on macOS |
-| **Version Bump Check** | PRs only — fails if `CFBundleShortVersionString` in `project.yml` was not changed relative to `main` |
-
-The version lives in `project.yml` under `CFBundleShortVersionString`. Bump it in every PR (e.g. `1.0` → `1.1`).
 
 ## Project structure
 
