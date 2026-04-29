@@ -2,6 +2,18 @@
 
 An Apple Watch app that recreates the Pokéwalker experience from Pokémon HeartGold/SoulSilver. Walk to earn Watts, encounter wild Pokémon, find items, and evolve your team — all from your wrist.
 
+<p align="center">
+  <img src="screenshots/starter_screen.png" width="150">
+  <img src="screenshots/walk_screen.png" width="150">
+  <img src="screenshots/menu_screen.png" width="150">
+  <img src="screenshots/battle_screen.png" width="150">
+</p>
+<p align="center">
+  <img src="screenshots/dowsing_screen.png" width="150">
+  <img src="screenshots/pokedex_screen.png" width="150">
+  <img src="screenshots/info_screen.png" width="150">
+</p>
+
 ## Requirements
 
 - Xcode 26+
