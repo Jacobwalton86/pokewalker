@@ -66,7 +66,7 @@ jobs:
               build_app(
                 project: "PokeWalker.xcodeproj",
                 scheme: "PokeWalker Watch App",
-                export_method: "app-store",
+                export_method: "app-store-connect",
                 output_directory: "build",
           destination:"generic/platform=watchOS"
               )
