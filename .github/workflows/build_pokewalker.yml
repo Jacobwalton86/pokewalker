@@ -16,7 +16,7 @@ jobs:
       GH_PAT: ${{ secrets.GH_PAT }}
       BUNDLE_ID: com.jacobwalton86.pokewalker
       WATCH_BUNDLE_ID: com.jacobwalton86.pokewalker.watchapp
-      COMPLICATION_BUNDLE_ID: com.jacobwalton86.pokewalker.watchapp.complication
+      COMPLICATION_BUNDLE_ID: com.jacobwalton86.pokewalker.watchapp.widget
     steps:
       - uses: actions/checkout@v4
       - name: Flatten app icon alpha channel
