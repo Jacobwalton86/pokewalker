@@ -18,7 +18,7 @@ struct PokeWalkerProvider: TimelineProvider {
 }
 
 struct PokeballView: View {
-  var scale: CGFloat = 1.0
+  var scale: CGFloat = 0.50
   var body: some View {
     GeometryReader { geo in
       let size = min(geo.size.width, geo.size.height) * scale
