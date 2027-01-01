@@ -40,6 +40,7 @@ struct ItemFoundView: View {
         .background(Color.lcdDateBg)
     }
     .onAppear {
+      SoundManager.shared.play(.dowsingFound)
       WKInterfaceDevice.current().play(.success)
     }
   }
