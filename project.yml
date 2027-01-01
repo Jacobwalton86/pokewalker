@@ -62,8 +62,6 @@ targets:
         WKCompanionAppBundleIdentifier: com.jacobwalton86.pokewalker
         WKRunsIndependentlyOfCompanionApp: true
         NSMotionUsageDescription: "PokeWalker uses motion data to count your steps and earn Watts."
-        UIRequiredDeviceCapabilities:
-          - watch
         UIAppFonts:
           - PressStart2P-Regular.ttf
     entitlements:
