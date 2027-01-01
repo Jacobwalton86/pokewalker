@@ -146,6 +146,7 @@ struct PokeRadarView: View {
         .foregroundColor(.lcdDim)
       PixelSpriteView(imageName: wild.species.spriteName)
       Spacer()
+      .onAppear{SoundManager.shared.play(.encounter)}
     }
   }
 
@@ -159,6 +160,7 @@ struct PokeRadarView: View {
         .onAppear {
           withAnimation(.easeInOut(duration: 0.4).repeatForever(autoreverses: true)) {
             bouncing = true
+            SoundManager.shared.play(.throwBall)
           }
         }
       Text("...")
