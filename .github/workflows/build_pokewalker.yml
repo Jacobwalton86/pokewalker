@@ -6,8 +6,7 @@ on:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes:
-      30
+    timeout-minutes: 30
     env:
       FASTLANE_KEY_ID: ${{ secrets.FASTLANE_KEY_ID }}
       FASTLANE_ISSUER_ID: ${{ secrets.FASTLANE_ISSUER_ID }}
@@ -15,11 +14,12 @@ jobs:
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       TEAMID: ${{ secrets.TEAMID }}
       GH_PAT: ${{ secrets.GH_PAT }}
-      BUNDLE_ID: com.jacobwalton86.pokewalker.watchapp
+      BUNDLE_ID: com.jacobwalton86.pokewalker
+      WATCH_BUNDLE_ID: com.jacobwalton86.pokewalker.watchapp
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 26
-        run: sudo xcode-select --switch /Applications/Xcode_26.app/Contents/Developer || ls /Applications | grep Xcode
+        run: sudo xcode-select --switch /Applications/Xcode_26.app/Contents/Developer || ls /Applications | grep -i xcode
       - name: Install XcodeGen and Fastlane
         run: |
           brew install xcodegen
@@ -39,42 +39,80 @@ jobs:
           git_url("https://github.com/Jacobwalton86/Match-Secrets.git")
           storage_mode("git")
           type("appstore")
-          app_identifier([ENV["BUNDLE_ID"]])
+          app_identifier([ENV["BUNDLE_ID"], ENV["WATCH_BUNDLE_ID"]])
+          username(ENV["FASTLANE_USER"])
           team_id(ENV["TEAMID"])
           EOF
           cat > fastlane/Fastfile <<'EOF'
           default_platform(:ios)
           platform :ios do
             lane :release do
+              setup_ci
               api_key = app_store_connect_api_key(
                 key_id: ENV["FASTLANE_KEY_ID"],
                 issuer_id: ENV["FASTLANE_ISSUER_ID"],
                 key_content: ENV["FASTLANE_KEY"]
               )
-              produce(app_identifier: ENV["BUNDLE_ID"], app_name: "PokeWalker", skip_itc: true, api_key: api_key, team_id: ENV["TEAMID"])
-            setup_ci
-              match(type: "appstore", readonly: false, api_key: api_key,
-                    git_basic_authorization: Base64.strict_encode64("Jacobwalton86:#{ENV['GH_PAT']}"))
+              produce(
+                api_key: api_key,
+                app_identifier: ENV["BUNDLE_ID"],
+                app_name: "PokeWalker",
+                skip_itc: true
+              )
+              produce(
+                api_key: api_key,
+                app_identifier: ENV["WATCH_BUNDLE_ID"],
+                app_name: "PokeWalker Watch App",
+                skip_itc: true
+              )
+              match(
+                api_key: api_key,
+                type: "appstore",
+                app_identifier: [ENV["BUNDLE_ID"], ENV["WATCH_BUNDLE_ID"]],
+                git_basic_authorization: Base64.strict_encode64("Jacobwalton86:#{ENV['GH_PAT']}"),
+                readonly: false
+              )
               update_code_signing_settings(
                 use_automatic_signing: false,
                 path: "PokeWalker.xcodeproj",
                 team_id: ENV["TEAMID"],
+                targets: ["PokeWalker"],
                 bundle_identifier: ENV["BUNDLE_ID"],
                 profile_name: "match AppStore #{ENV['BUNDLE_ID']}",
                 code_sign_identity: "Apple Distribution"
               )
+              update_code_signing_settings(
+                use_automatic_signing: false,
+                path: "PokeWalker.xcodeproj",
+                team_id: ENV["TEAMID"],
+                targets: ["PokeWalker Watch App"],
+                bundle_identifier: ENV["WATCH_BUNDLE_ID"],
+                profile_name: "match AppStore #{ENV['WATCH_BUNDLE_ID']}",
+                code_sign_identity: "Apple Distribution"
+              )
               build_app(
                 project: "PokeWalker.xcodeproj",
-                scheme: "PokeWalker Watch App",
+                scheme: "PokeWalker",
+                configuration: "Release",
+                destination: "generic/platform=iOS",
                 export_method: "app-store-connect",
-                output_directory: "build",
-          destination:"generic/platform=watchOS"
+                output_directory: "./build",
+                output_name: "PokeWalker.ipa",
+                clean: true,
+                export_options: {
+                  provisioningProfiles: {
+                    ENV["BUNDLE_ID"] => "match AppStore #{ENV['BUNDLE_ID']}",
+                    ENV["WATCH_BUNDLE_ID"] => "match AppStore #{ENV['WATCH_BUNDLE_ID']}"
+                  }
+                }
               )
-              upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
-        
+              upload_to_testflight(
+                api_key: api_key,
+                app_identifier: ENV["BUNDLE_ID"],
+                skip_waiting_for_build_processing: true
+              )
             end
           end
           EOF
       - name: Build and upload to TestFlight
         run: fastlane release
-
