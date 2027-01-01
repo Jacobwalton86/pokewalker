@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     env:
       FASTLANE_KEY_ID: ${{ secrets.FASTLANE_KEY_ID }}
       FASTLANE_ISSUER_ID: ${{ secrets.FASTLANE_ISSUER_ID }}
@@ -64,7 +64,8 @@ jobs:
                 project: "PokeWalker.xcodeproj",
                 scheme: "PokeWalker Watch App",
                 export_method: "app-store",
-                output_directory: "build"
+                output_directory: "build",
+          destination:"generic/platform=watchOS"
               )
               upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
             end
@@ -72,3 +73,4 @@ jobs:
           EOF
       - name: Build and upload to TestFlight
         run: fastlane release
+
