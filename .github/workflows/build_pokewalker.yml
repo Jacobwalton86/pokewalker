@@ -6,6 +6,8 @@ on:
 jobs:
   build:
     runs-on: macos-26
+    timeout-minutes:
+      30
     env:
       FASTLANE_KEY_ID: ${{ secrets.FASTLANE_KEY_ID }}
       FASTLANE_ISSUER_ID: ${{ secrets.FASTLANE_ISSUER_ID }}
@@ -50,6 +52,7 @@ jobs:
                 key_content: ENV["FASTLANE_KEY"]
               )
               produce(app_identifier: ENV["BUNDLE_ID"], app_name: "PokeWalker", skip_itc: true, api_key: api_key, team_id: ENV["TEAMID"])
+            setup_ci
               match(type: "appstore", readonly: false, api_key: api_key,
                     git_basic_authorization: Base64.strict_encode64("Jacobwalton86:#{ENV['GH_PAT']}"))
               update_code_signing_settings(
@@ -68,6 +71,7 @@ jobs:
           destination:"generic/platform=watchOS"
               )
               upload_to_testflight(api_key: api_key, skip_waiting_for_build_processing: true)
+        
             end
           end
           EOF
