@@ -13,7 +13,7 @@ jobs:
       MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
       TEAMID: ${{ secrets.TEAMID }}
       GH_PAT: ${{ secrets.GH_PAT }}
-      BUNDLE_ID: com.pokewalker.watchapp
+      BUNDLE_ID: com.jacobwalton86.pokewalker.watchapp
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode 26
