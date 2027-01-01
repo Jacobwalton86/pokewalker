@@ -18,15 +18,17 @@ struct PokeWalkerProvider: TimelineProvider {
 }
 
 struct PokeballView: View {
-  var scale: CGFloat = 0.50
+  var scale: CGFloat = 0.85
   var body: some View {
     GeometryReader { geo in
       let size = min(geo.size.width, geo.size.height) * scale
       Image("ComplicationIcon")
+        .renderingMode(.original)
         .resizable()
         .scaledToFit()
         .frame(width: size, height: size)
         .clipShape(Circle())
+        .widgetAccentedRenderingMode(.fullColor)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
