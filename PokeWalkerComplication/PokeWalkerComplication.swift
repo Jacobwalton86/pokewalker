@@ -21,14 +21,37 @@ struct PokeballView: View {
   var scale: CGFloat = 0.85
   var body: some View {
     GeometryReader { geo in
-      let size = min(geo.size.width, geo.size.height) * scale
-      Image("ComplicationIcon")
-        .renderingMode(.original)
-        .resizable()
-        .scaledToFit()
-        .frame(width: size, height: size)
-        .clipShape(Circle())
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      let s = min(geo.size.width, geo.size.height) * scale
+      ZStack {
+        Circle().fill(Color.white)
+        Rectangle().fill(Color.red)
+          .frame(width: s, height: s * 0.34)
+          .offset(y: -s * 0.33)
+        Rectangle().fill(Color.black)
+          .frame(width: s, height: s * 0.05)
+          .offset(y: -s * 0.16)
+        RoundedRectangle(cornerRadius: s * 0.04)
+          .fill(Color(red: 0.78, green: 0.85, blue: 0.65))
+          .overlay(RoundedRectangle(cornerRadius: s * 0.04).stroke(Color.black, lineWidth: max(1, s * 0.03)))
+          .frame(width: s * 0.54, height: s * 0.36)
+          .offset(y: s * 0.02)
+        Circle().fill(Color.gray)
+          .overlay(Circle().stroke(Color.black, lineWidth: max(1, s * 0.02)))
+          .frame(width: s * 0.11, height: s * 0.11)
+          .offset(x: -s * 0.18, y: s * 0.32)
+        Circle().fill(Color.red)
+          .overlay(Circle().stroke(Color.black, lineWidth: max(1, s * 0.02)))
+          .frame(width: s * 0.11, height: s * 0.11)
+          .offset(y: s * 0.32)
+        Circle().fill(Color.gray)
+          .overlay(Circle().stroke(Color.black, lineWidth: max(1, s * 0.02)))
+          .frame(width: s * 0.11, height: s * 0.11)
+          .offset(x: s * 0.18, y: s * 0.32)
+        Circle().stroke(Color.black, lineWidth: max(1, s * 0.06))
+      }
+      .frame(width: s, height: s)
+      .clipShape(Circle())
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
 }
