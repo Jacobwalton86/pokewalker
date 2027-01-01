@@ -115,12 +115,14 @@ struct MainView: View {
       goTo(.evolutionCutscene(from: evo.from, to: evo.to))
       // Apply the evolution in game state
       gsm.evolveActivePokemon(into: evo.to)
+                                                         SoundManager.shared.play(.evolution)
     }
   }
 
   // MARK: - Button actions
 
   private func leftButtonTapped() {
+    SoundManager.shared.play(.back)
     WKInterfaceDevice.current().play(.click)
     withAnimation(.easeInOut(duration: 0.12)) {
       switch screen {
@@ -139,6 +141,7 @@ struct MainView: View {
   }
 
   private func centerButtonTapped() {
+    SoundManager.shared.play(.confirm)
     WKInterfaceDevice.current().play(.click)
     withAnimation(.easeInOut(duration: 0.12)) {
       switch screen {
@@ -167,6 +170,7 @@ struct MainView: View {
   }
 
   private func rightButtonTapped() {
+    SoundManager.shared.play(.select)
     WKInterfaceDevice.current().play(.click)
     withAnimation(.easeInOut(duration: 0.12)) {
       switch screen {
@@ -176,8 +180,10 @@ struct MainView: View {
         screen = s < 6 ? .menu(selection: s + 1) : .walking
       case .radar, .dowsing, .team, .pokedex:
         pendingButton = .right
-      case .status, .bag, .parameters:
+      case .status, .bag:
         break
+        case.parameters:
+        SoundManager.shared.toggleEnabled()
       case .evolutionCutscene:
         pendingButton = .right
       }
