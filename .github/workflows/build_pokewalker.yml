@@ -57,7 +57,9 @@ jobs:
                 api_key: api_key,
                 app_identifier: ENV["BUNDLE_ID"],
                 app_name: "PokeWalker",
-                skip_itc: true
+                skip_itc: false,
+                sku: "com.jacobwalton86.pokewalker",
+                language: "en-US"
               )
               produce(
                 api_key: api_key,
