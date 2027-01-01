@@ -32,7 +32,7 @@ targets:
         PRODUCT_NAME: PokeWalker
         PRODUCT_BUNDLE_IDENTIFIER: com.jacobwalton86.pokewalker
         MARKETING_VERSION: "3.0.0"
-        CURRENT_PROJECT_VERSION: "4"
+        CURRENT_PROJECT_VERSION: "5"
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -57,7 +57,7 @@ targets:
       properties:
         CFBundleDisplayName: PokeWalker
         CFBundleShortVersionString: "3.0.0"
-        CFBundleVersion: "4"
+        CFBundleVersion: "5"
         WKApplication: true
         WKWatchOnly: false
         WKCompanionAppBundleIdentifier: com.jacobwalton86.pokewalker
@@ -75,7 +75,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.jacobwalton86.pokewalker.watchapp
         PRODUCT_NAME: PokeWalker
         MARKETING_VERSION: "3.0.0"
-        CURRENT_PROJECT_VERSION: "4"
+        CURRENT_PROJECT_VERSION: "5"
         TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -95,7 +95,7 @@ targets:
       properties:
         CFBundleDisplayName: PokeWalker
         CFBundleShortVersionString: "3.0.0"
-        CFBundleVersion: "4"
+        CFBundleVersion: "5"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
@@ -103,7 +103,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.jacobwalton86.pokewalker.watchapp.widget
         PRODUCT_NAME: PokeWalkerComplication
         MARKETING_VERSION: "3.0.0"
-        CURRENT_PROJECT_VERSION: "4"
+        CURRENT_PROJECT_VERSION: "5"
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
         GENERATE_INFOPLIST_FILE: NO
