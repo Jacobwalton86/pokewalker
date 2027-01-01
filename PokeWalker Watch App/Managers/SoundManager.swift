@@ -126,7 +126,7 @@ extension BattleOutcome {
     var soundEvent: SoundManager.Event {
         switch self {
         case .caught: return .catchSuccess
-        case .fled, .defeated: return .fail
+        case .fled, .playerFled,.failed: return .fail
         }
     }
 }
