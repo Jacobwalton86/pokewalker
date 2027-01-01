@@ -21,6 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Flatten app icon alpha channel
         run: |
+          bash<scripts/make_icon.sh
           ICON="PokeWalker Watch App/Assets.xcassets/AppIcon.appiconset/pokeball.png"
           sips -s format jpeg "$ICON" --out /tmp/pokeball.jpg
           sips -s format png /tmp/pokeball.jpg --out "$ICON"
