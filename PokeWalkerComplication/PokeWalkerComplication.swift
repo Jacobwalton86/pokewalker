@@ -28,7 +28,6 @@ struct PokeballView: View {
         .scaledToFit()
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .widgetAccentedRenderingMode(.fullColor)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
