@@ -1,14 +1,15 @@
 name: PokeWalker
 options:
-  bundleIdPrefix: com.pokewalker
+  bundleIdPrefix: com.jacobwalton86
   deploymentTarget:
+    iOS: "26.0"
     watchOS: "26.0"
   xcodeVersion: "26"
 
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    DEVELOPMENT_TEAM: "" # Set to your Apple Developer Team ID to run on a physical device
+    DEVELOPMENT_TEAM: "" # filled in by CI via DEVELOPER_TEAM secret
     DEAD_CODE_STRIPPING: YES
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -16,6 +17,32 @@ settings:
     ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
 
 targets:
+  PokeWalker:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: "PokeWalker"
+      - path: "PokeWalker Watch App/Assets.xcassets"
+    dependencies:
+      - target: "PokeWalker Watch App"
+        embed: true
+    settings:
+      base:
+        PRODUCT_NAME: PokeWalker
+        PRODUCT_BUNDLE_IDENTIFIER: com.jacobwalton86.pokewalker
+        MARKETING_VERSION: "3.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: PokeWalker
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchStoryboardName: ""
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
   "PokeWalker Watch App":
     type: application
     platform: watchOS
@@ -31,35 +58,52 @@ targets:
         CFBundleShortVersionString: "3.0.0"
         CFBundleVersion: "1"
         WKApplication: true
-        WKWatchOnly: true
-        NSMotionUsageDescription: "PokeWalker needs motion data to count your steps."
+        WKWatchOnly: false
+        WKCompanionAppBundleIdentifier: com.jacobwalton86.pokewalker
+        WKRunsIndependentlyOfCompanionApp: true
+        NSMotionUsageDescription: "PokeWalker uses motion data to count your steps and earn Watts."
         UIRequiredDeviceCapabilities:
           - watch
         UIAppFonts:
-          - "PressStart2P-Regular.ttf"
+          - PressStart2P-Regular.ttf
     entitlements:
       path: "PokeWalker Watch App/PokeWalker.entitlements"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.jacobwalton86.pokewalker.watchapp
         PRODUCT_NAME: PokeWalker
+        MARKETING_VERSION: "3.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        INFOPLIST_KEY_WKWatchOnly: "YES"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: YES
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.jacobwalton86.pokewalker
+        INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp: YES
     dependencies: []
-
   PokeWalkerTests:
     type: bundle.unit-test
     platform: macOS
     deploymentTarget: "14.0"
     sources:
-      - path: PokeWalkerTests
+      - path: "PokeWalkerTests"
       - path: "PokeWalker Watch App/Models"
       - path: "PokeWalker Watch App/Constants.swift"
     settings:
       base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jacobwalton86.pokewalker.tests
+        GENERATE_INFOPLIST_FILE: YES
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
         SWIFT_VERSION: "6.0"
+    dependencies: []
 
 schemes:
+  PokeWalker:
+    build:
+      targets:
+        PokeWalker: all
+    archive:
+      config: Release
   "PokeWalker Watch App":
     build:
       targets:
@@ -72,7 +116,6 @@ schemes:
       config: Debug
     archive:
       config: Release
-
   PokeWalkerTests:
     build:
       targets:
