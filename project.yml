@@ -100,7 +100,7 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.jacobwalton86.pokewalker.watchapp.complication
+        PRODUCT_BUNDLE_IDENTIFIER: com.jacobwalton86.pokewalker.watchapp.widget
         PRODUCT_NAME: PokeWalkerComplication
         MARKETING_VERSION: "3.0.0"
         CURRENT_PROJECT_VERSION: "2"
