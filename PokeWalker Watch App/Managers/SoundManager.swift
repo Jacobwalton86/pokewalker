@@ -122,3 +122,11 @@ final class SoundManager: @unchecked Sendable {
         return buffer
     }
 }
+extension BattleOutcome {
+    var soundEvent: SoundManager.Event {
+        switch self {
+        case .caught: return .catchSuccess
+        case .fled, .defeated: return .fail
+        }
+    }
+}
