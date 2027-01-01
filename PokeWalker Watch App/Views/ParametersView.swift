@@ -8,6 +8,8 @@ struct ParametersView: View {
   @Binding var buttonEvent: GameButton?
 
   @State private var showRoadSelect = false
+  @AppStorage("soundEffectsEnabled")var
+  soundEnabled=true
 
   var body: some View {
     ZStack {
@@ -40,6 +42,7 @@ struct ParametersView: View {
       Rectangle()
         .fill(Color.lcdLine.opacity(0.5))
         .frame(height: 1)
+      Text(soundEnabled?"SOUND:ON":"SOUND:OFF").pixelFont(size:7)
 
       Spacer()
 
