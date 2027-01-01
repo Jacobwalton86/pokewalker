@@ -18,6 +18,11 @@ jobs:
       WATCH_BUNDLE_ID: com.jacobwalton86.pokewalker.watchapp
     steps:
       - uses: actions/checkout@v4
+      - name: Flatten app icon alpha channel
+        run: |
+          ICON="PokeWalker Watch App/Assets.xcassets/AppIcon.appiconset/pokeball.png"
+          sips -s format jpeg "$ICON" --out /tmp/pokeball.jpg
+          sips -s format png /tmp/pokeball.jpg --out "$ICON"
       - name: Select Xcode 26
         run: sudo xcode-select --switch /Applications/Xcode_26.app/Contents/Developer || ls /Applications | grep -i xcode
       - name: Install XcodeGen and Fastlane
@@ -59,25 +64,13 @@ jobs:
                 app_name: "PokeWalker",
                 skip_itc: true
               )
-              # produce skip_itc:false requires an Apple ID username even with an
-              # API key, so create the App Store Connect app via ConnectAPI.
               Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.create(
                 key_id: ENV["FASTLANE_KEY_ID"],
                 issuer_id: ENV["FASTLANE_ISSUER_ID"],
                 key: ENV["FASTLANE_KEY"]
               )
               unless Spaceship::ConnectAPI::App.find(ENV["BUNDLE_ID"])
-                bundle_ids = Spaceship::ConnectAPI::BundleId.all(filter: { identifier: ENV["BUNDLE_ID"] })
-                UI.user_error!("Bundle ID #{ENV['BUNDLE_ID']} not found via ConnectAPI") if bundle_ids.empty?
-                Spaceship::ConnectAPI::App.create(
-                  name: "PokeWalker",
-                  version_string: "3.0.0",
-                  sku: "com.jacobwalton86.pokewalker",
-                  primary_locale: "en-US",
-                  bundle_id: bundle_ids.first.id,
-                  platforms: ["IOS"]
-                )
-                UI.success("Created App Store Connect app PokeWalker (#{ENV['BUNDLE_ID']})")
+                UI.user_error!("App Store Connect app #{ENV['BUNDLE_ID']} not found; create it manually in App Store Connect (API does not allow CREATE)")
               end
               produce(
                 api_key: api_key,
