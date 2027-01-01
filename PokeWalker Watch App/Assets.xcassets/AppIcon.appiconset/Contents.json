@@ -1,13 +1,13 @@
 {
   "images" : [
     {
-      "filename" : "pokewalker-icon-final.png",
+      "filename" : "pokewalker-icon-padded.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
     },
     {
-      "filename" : "pokewalker-icon-final.png",
+      "filename" : "pokewalker-icon-padded.png",
       "idiom" : "universal",
       "platform" : "watchos",
       "size" : "1024x1024"
