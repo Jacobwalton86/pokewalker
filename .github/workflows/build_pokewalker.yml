@@ -22,7 +22,7 @@ jobs:
       - name: Flatten app icon alpha channel
         run: |
         
-          ICON="PokeWalker Watch App/Assets.xcassets/AppIcon.appiconset/pokewalker-icon-final.png"
+          ICON="PokeWalker Watch App/Assets.xcassets/AppIcon.appiconset/pokewalker-icon-padded.png"
           sips -s format jpeg "$ICON" --out /tmp/pokeball.jpg
           sips -s format png /tmp/pokeball.jpg --out "$ICON"
       - name: Select Xcode 26
