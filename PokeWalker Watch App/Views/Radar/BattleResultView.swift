@@ -72,5 +72,6 @@ struct BattleResultView: View {
         .background(Color.lcdDateBg)
     }
     .background(Color.lcdBg)
+    .onAppear{SoundManager.shared.play(outcome.soundEvent)}
   }
 }
