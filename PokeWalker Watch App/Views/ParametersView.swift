@@ -42,7 +42,12 @@ struct ParametersView: View {
       Rectangle()
         .fill(Color.lcdLine.opacity(0.5))
         .frame(height: 1)
-      Text(soundEnabled?"SOUND:ON":"SOUND:OFF").pixelFont(size:7)
+      Text(soundEnabled
+           ?
+           "SOUND:ON"
+           :
+           "SOUND:OFF")
+      .pixelFont(size:7)
 
       Spacer()
 
