@@ -44,11 +44,11 @@ struct PokeWalkerComplicationView: View {
                 Text("PokeWalker")
             case .accessoryRectangular:
                 HStack(spacing: 6) {
-                    PokeballView().frame(width: 36, height: 36)
+                    PokeballView().frame(width: 27, height: 27)
                     Text("PokeWalker").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 }
             default:
-                PokeballView().padding(2)
+                PokeballView().padding(2).scaleEffect(0.75)
             }
         }
         .containerBackground(.clear, for: .widget)
