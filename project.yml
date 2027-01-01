@@ -41,7 +41,7 @@ targets:
       path: "PokeWalker Watch App/PokeWalker.entitlements"
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.pokewalker.watchapp
+        PRODUCT_BUNDLE_IDENTIFIER: com.jacobwalton86.pokewalker.watchapp
         PRODUCT_NAME: PokeWalker
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_WKWatchOnly: "YES"
