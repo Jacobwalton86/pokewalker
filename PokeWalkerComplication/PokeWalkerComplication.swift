@@ -48,7 +48,7 @@ struct PokeWalkerComplicationView: View {
                     Text("PokeWalker").font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 }
             default:
-                PokeballView().padding(2).scaleEffect(0.75)
+                PokeballView().padding(2).scaleEffect(0.40)
             }
         }
         .containerBackground(.clear, for: .widget)
